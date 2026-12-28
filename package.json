@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "if [ \"$VERCEL_ENV\" = production ] && [ -n \"$POSTGRES_URL_NON_POOLING\" ]; then npx --silent --yes supabase@3.6.0 db push --remote=\"$POSTGRES_URL_NON_POOLING\" --include-seed --yes; fi && next build",
+    "vercel-build": "node supabase/seed.mjs && next build",
     "kill:dev": "pkill -f \"$PWD/node_modules/.bin/next dev\" || echo 'No dev server is running.'",
     "start": "next start",
     "lint": "eslint",

@@ -100,15 +100,15 @@ If a portal stops working, the News portals page shows the reason. Some sites re
 
 **On your computer**, you need [Docker](https://www.docker.com) and the [Supabase CLI](https://supabase.com/docs/guides/local-development):
 
-1. Run `supabase start`. This makes the database, with the news and portals from `supabase/seed.sql`.
+1. Run `supabase start`. This makes the database, with a list of tested portals.
 2. Copy `.env.example` to `.env.local` and fill it in.
 3. Start the site and open [localhost:3000/admin](http://localhost:3000/admin). Create the first owner, using your `ADMIN_PASSWORD` as the setup password.
-4. Under **News portals**, turn off the ones you don't want and choose **Fetch now**.
+4. Under **News portals**, turn on the ones you want and choose **Fetch now**.
 
 **On the live site**, with Supabase and Vercel:
 
-1. In the Vercel project, open **Storage** and add **Supabase** with a new, empty database. This sets `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `POSTGRES_URL_NON_POOLING`. For a Supabase project of your own, add the three yourself. The last one is the **Session pooler** address under **Connect** in Supabase.
-2. Add `ADMIN_PASSWORD` and `CRON_SECRET` from `.env.example`, then deploy. Every production deployment runs the new files in `supabase/migrations/`. The first one also loads `supabase/seed.sql`, if the database has no news yet. If the Supabase address changes later, deploy again, or uploaded photos won't show.
+1. Create a new project on [supabase.com](https://supabase.com). In its SQL Editor, run the files in `supabase/migrations/`, in order. Run new files there later too, before you deploy.
+2. In the Vercel project, add the four variables from `.env.example`, with the address and secret key of that project. Then deploy. If the database has no news yet, this also adds the news, portals and settings from `supabase/seed.json`. If the Supabase address changes later, deploy again, or uploaded photos won't show.
 3. In Supabase's SQL Editor, tell the timer where the site is. Use the final address, without a slash at the end:
 
    ```sql
@@ -125,7 +125,7 @@ If a portal stops working, the News portals page shows the reason. Some sites re
 | `src/app/[locale]/`                 | Pages                                                                                        |
 | `src/app/admin/`                    | Dashboard: the login, and one folder per page                                                |
 | `src/lib/`                          | Feed reader, search for hot topics, database access, home page rules, logins and permissions |
-| `supabase/`                         | Database setup, the 15-minute timer, and the first news in `seed.sql`                        |
+| `supabase/`                         | Database setup, the 15-minute timer, and the first news in `seed.json`                       |
 | `src/proxy.ts`                      | Picks the language from the cookie                                                           |
 | `src/app/globals.css`               | Colors, text styles, ink and paper textures                                                  |
 | `src/components/layouts/`           | Header, menu and footer, for the site and the dashboard                                      |
