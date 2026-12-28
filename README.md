@@ -107,8 +107,8 @@ If a portal stops working, the News portals page shows the reason. Some sites re
 
 **On the live site**, with Supabase and Vercel:
 
-1. Create a new project on [supabase.com](https://supabase.com). In its SQL Editor, run the files in `supabase/migrations/`, in order. Run new files there later too, before you deploy.
-2. In the Vercel project, add the four variables from `.env.example`, with the address and secret key of that project. Then deploy. If the database has no news yet, this also adds the news, portals and settings from `supabase/seed.json`. If the Supabase address changes later, deploy again, or uploaded photos won't show.
+1. Create a new project on [supabase.com](https://supabase.com), in the region Mumbai. The site's server runs there too, see `vercel.json`. In its SQL Editor, run the files in `supabase/migrations/`, in order. Run new files there later too, before you deploy.
+2. In the Vercel project, add the four variables from `.env.example`, with the address and secret key of that project. Then deploy. The first time, this also adds the news, portals, hot topics, home page and settings from `supabase/seed.json`. If the Supabase address changes later, deploy again, or uploaded photos won't show.
 3. In Supabase's SQL Editor, tell the timer where the site is. Use the final address, without a slash at the end:
 
    ```sql
