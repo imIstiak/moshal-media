@@ -50,15 +50,20 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <SidebarList title={list.title} articles={list.items} />
             </div>
           )}
-          <section className="flex flex-col items-start py-8 max-lg:border-t-3 max-lg:border-double lg:pl-10">
-            <h2 className="teaser text-[34px] text-balance lg:text-[44px]">
-              {t.promo.title} <mark className="highlight text-inherit">{t.promo.highlight}</mark>
-            </h2>
-            <p className="mt-4 max-w-md">{t.promo.text}</p>
-            <Link href="#newsletter" className="btn label mt-6">
-              {t.promo.button}
-            </Link>
-            <div className="relative mt-8 aspect-3/2 w-full lg:grow">
+          {/* Beside the list, or over the full width with its photo beside the text. */}
+          <section
+            className={`gap-8 py-8 ${list.items.length ? "flex flex-col max-lg:border-t-3 max-lg:border-double lg:pl-10" : "grid items-center lg:grid-cols-2"}`}
+          >
+            <div className="flex flex-col items-start">
+              <h2 className="teaser text-[34px] text-balance lg:text-[44px]">
+                {t.promo.title} <mark className="highlight text-inherit">{t.promo.highlight}</mark>
+              </h2>
+              <p className="mt-4 max-w-md">{t.promo.text}</p>
+              <Link href="#newsletter" className="btn label mt-6">
+                {t.promo.button}
+              </Link>
+            </div>
+            <div className="relative aspect-3/2 w-full lg:grow">
               <Image
                 src="https://images.unsplash.com/photo-1495020689067-958852a7765e?w=1600&q=60&auto=format"
                 alt=""

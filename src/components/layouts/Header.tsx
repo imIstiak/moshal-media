@@ -117,8 +117,8 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
                     <HomeOnly>
                         <div className="grid items-center justify-items-center gap-8 border-t py-10 md:grid-cols-[1fr_auto_1fr]">
                             {leftTeaser}
-                            {/* First on phones, so the smoke rises into the name and not over a story. */}
-                            <TorchMark name={name} className="size-32 max-md:order-first lg:size-40" />
+                            {/* First on phones, so the smoke rises into the name and not over a story. In the middle even without stories. */}
+                            <TorchMark name={name} className="size-32 max-md:order-first md:col-start-2 lg:size-40" />
                             {rightTeaser}
                         </div>
                     </HomeOnly>
