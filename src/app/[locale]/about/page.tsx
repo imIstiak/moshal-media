@@ -39,7 +39,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
           </section>
         ))}
       </div>
-      <Link href={`/${locale}/authors`} className="btn label mt-8 w-full">
+      <Link href="/authors" className="btn label mt-8 w-full">
         {t.button}
       </Link>
     </div>

@@ -1,0 +1,29 @@
+# Local database for development: `supabase start`. Only what the site uses is switched on, plus [auth], without which `supabase status` hides the secret key.
+project_id = "moshal"
+
+[api]
+port = 56321
+schemas = ["public"]
+
+[db]
+port = 56322
+shadow_port = 56320
+major_version = 17
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false

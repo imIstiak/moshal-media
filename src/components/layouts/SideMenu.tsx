@@ -18,7 +18,7 @@ export const SideMenu = ({ locale, open, onClose }: SideMenuProps) => {
 
     const link = (path: string, name: string, className: string) => (
         <motion.li key={path} variants={item}>
-            <Link href={`/${locale}${path}`} className={`block py-2 ${className}`}>
+            <Link href={path || "/"} className={`block py-2 ${className}`}>
                 <span className="highlight">{name}</span>
             </Link>
         </motion.li>

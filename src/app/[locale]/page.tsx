@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { ArticleFeature, ArticleRow } from "@/components/shared/ArticleRow";
 import { CardCarousel } from "@/components/shared/CardCarousel";
 import { HeroSlider } from "@/components/shared/HeroSlider";
+import { NewsList } from "@/components/shared/NewsList";
 import { SidebarList } from "@/components/shared/SidebarList";
+import { SourceTapes } from "@/components/shared/SourceTapes";
 import { getArticles, photo } from "@/data/articles";
 import { dictionary, hasLocale, type SectionSlug } from "@/data/dictionary";
-import { sources } from "@/data/sources";
 
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
@@ -25,6 +26,10 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <>
       <h1 className="sr-only">{t.siteName}</h1>
       <HeroSlider locale={locale} articles={articles.filter((article) => article.featured)} />
+
+      <div className="wrap">
+        <NewsList locale={locale} />
+      </div>
 
       <section className="wrap">
         {latest.map((article) => (
@@ -76,28 +81,17 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         <div className="border-t-3 border-double py-8">
           <SidebarList locale={locale} title={t.sections.economy} articles={inSection("economy")} />
         </div>
-
-        <section className="border-t-3 border-double pt-10 pb-14">
-          <h2 className="headline text-center text-[28px] lg:text-[40px]">{t.sources.title}</h2>
-          <p className="note mt-3 text-center text-balance text-muted">{t.sources.text}</p>
-          <div className="mt-8 grid border-y max-lg:divide-y lg:grid-cols-4 lg:divide-x">
-            {(["newspapers", "television", "online", "international"] as const).map((group) => (
-              <div key={group} className="py-6 lg:px-6 lg:first:pl-0 lg:last:pr-0">
-                <h3 className="label text-muted">{t.sources.groups[group]}</h3>
-                <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:max-lg:grid-cols-3 lg:grid-cols-1">
-                  {sources[group].map(({ name, href }) => (
-                    <li key={href}>
-                      <a href={href} className="highlight">
-                        {name[locale]}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
+
+      <section className="pb-14">
+        <div className="wrap">
+          <div className="border-t-3 border-double pt-10 pb-8">
+            <h2 className="headline text-center text-[28px] lg:text-[40px]">{t.sources.title}</h2>
+            <p className="note mt-3 text-center text-balance text-muted">{t.sources.text}</p>
+          </div>
+        </div>
+        <SourceTapes locale={locale} />
+      </section>
     </>
   );
 }

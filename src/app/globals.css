@@ -1,8 +1,11 @@
 @import "tailwindcss";
+@import "./ink.css";
 
 :root {
   --background: #f2efe6;
   --foreground: #000000;
+  /* Printed text: a warm near-black. */
+  --ink: #1c1b19;
   /* Yellow is unreadable as text on cream, so it is only a fill there. It can be text on `night`. */
   --brand: #ffc800;
   --night: #1b1a14;
@@ -14,12 +17,20 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
   --color-brand: var(--brand);
   --color-night: var(--night);
   --color-muted: var(--muted);
   --font-display: var(--font-playfair), serif;
   --font-serif: var(--font-source), serif;
   --font-sans: var(--font-inter), sans-serif;
+  --animate-tape: tape linear infinite;
+
+  @keyframes tape {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 /* Shared page width, so the masthead, sections and footer line up. */
@@ -35,9 +46,25 @@
   }
 }
 
+/* Paper grain and fibres over any background color: the dark marks show on cream, the light ones on `night`. */
+@utility paper {
+  background-image: url("./paper.webp");
+  background-size: 320px;
+}
+
+/* Worn print: specks of ink are missing from the text. */
+@utility worn {
+  /* Both reach past the box, or the tail of the Ş and focus rings would be cut off. Only Firefox lacks the first, and only it obeys "no-clip". */
+  -webkit-mask-box-image: var(--wear) 0 fill / 0 / 0.5em repeat;
+
+  @supports not (-webkit-mask-box-image-source: none) {
+    mask: var(--wear) no-clip;
+  }
+}
+
 /* Bangla has taller letters, and its font has no italics, so the text styles have their own Bangla settings. */
 @utility headline {
-  @apply font-display;
+  @apply font-display worn;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.01em;
@@ -50,7 +77,7 @@
 }
 
 @utility teaser {
-  @apply font-display;
+  @apply font-display worn;
   font-style: italic;
   line-height: 1.2;
   text-wrap: pretty;
@@ -117,9 +144,9 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  @apply font-serif;
+  background-color: var(--background);
+  color: var(--ink);
+  @apply font-serif paper;
 }
 
 /* One font for all Bangla text. Spacing out or squeezing its letters breaks the words. */

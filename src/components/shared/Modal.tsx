@@ -40,7 +40,7 @@ const Dialog = ({ label, closeLabel, fullScreen, onClose, children }: Omit<Modal
         <motion.dialog
             ref={ref}
             aria-label={label}
-            className={`m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto text-foreground backdrop:bg-transparent ${fullScreen ? "bg-background" : "bg-black/60 px-4 py-20"}`}
+            className={`m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto text-ink backdrop:bg-transparent ${fullScreen ? "bg-background" : "bg-black/60 px-4 py-20"}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -56,7 +56,7 @@ const Dialog = ({ label, closeLabel, fullScreen, onClose, children }: Omit<Modal
             }}
         >
             <motion.div
-                className={`relative bg-background px-4 py-6 sm:px-8 ${fullScreen ? "min-h-full" : "mx-auto max-w-2xl"}`}
+                className={`relative bg-background paper px-4 py-6 sm:px-8 ${fullScreen ? "min-h-full" : "mx-auto max-w-2xl"}`}
                 initial={{ y: 20 }}
                 animate={{ y: 0 }}
                 exit={{ y: 20 }}

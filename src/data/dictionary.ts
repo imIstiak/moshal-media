@@ -58,6 +58,13 @@ const en = {
     text: "No shouting and no guesswork. Just what happened, why it matters and what comes next.",
     button: "Get the newsletter",
   },
+  news: {
+    title: "Latest headlines",
+    text: "Collected automatically from other news outlets. Each headline opens the original story on their site.",
+    source: (name: string) => `Source: ${name}`,
+    time: (iso: string) =>
+      new Date(iso).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" }),
+  },
   sources: {
     title: "Our news sources",
     text: "The newspapers, TV channels and agencies we follow, in Bangladesh and around the world",
@@ -185,6 +192,16 @@ const bn: typeof en = {
     highlight: "আলোয়",
     text: "চেঁচামেচি নেই, অনুমানও নেই। কী ঘটেছে, কেন তা জরুরি আর এরপর কী, শুধু সেটুকুই।",
     button: "নিউজলেটার নিন",
+  },
+  news: {
+    title: "সর্বশেষ শিরোনাম",
+    text: "অন্য সংবাদমাধ্যম থেকে স্বয়ংক্রিয়ভাবে সংগ্রহ করা। শিরোনামে ক্লিক করলে তাদের সাইটে মূল খবরটি খুলবে।",
+    source: (name) => `সূত্র: ${name}`,
+    time: (iso) => {
+      const date = new Date(iso);
+      const day = date.toLocaleDateString("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
+      return `${day}, ${date.toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" })}`;
+    },
   },
   sources: {
     title: "আমাদের খবরের উৎস",

@@ -41,14 +41,14 @@ export default async function ArticlePage({ params }: PageProps<"/[locale]/artic
     <div className="wrap">
       <article>
         <header className="mx-auto max-w-[1000px] py-10 text-center">
-          <Link href={`/${locale}/category/${article.section}`} className="label highlight">
+          <Link href={`/category/${article.section}`} className="label highlight">
             {t.sections[article.section]}
           </Link>
           <h1 className="headline mt-5 text-[34px] lg:text-[55px]">{article.title}</h1>
           <p className="teaser mx-auto mt-6 max-w-3xl text-xl lg:text-2xl">{article.excerpt}</p>
         </header>
         <p className="flex flex-wrap justify-center gap-x-8 gap-y-1 border-y py-4 text-center">
-          <Link href={`/${locale}/authors#${article.authorSlug}`} className="highlight">
+          <Link href={`/authors#${article.authorSlug}`} className="highlight">
             {t.author(article.author)}
           </Link>
           <time dateTime={article.date}>{t.date(article.date)}</time>

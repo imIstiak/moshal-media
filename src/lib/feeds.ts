@@ -1,0 +1,235 @@
+import { XMLParser } from "fast-xml-parser";
+import { lookup } from "node:dns/promises";
+import { BlockList } from "node:net";
+
+/** Reads news feeds from the open internet. Everything that comes in here is untrusted. */
+
+export type FeedStory = { title: string; url: string; publishedAt: string };
+
+const AGENT = "NewsFeedReader";
+const TIMEOUT = 10_000;
+const MAX_BYTES = 5_000_000;
+const MAX_REDIRECTS = 5;
+const NEWEST = 50;
+const MAX_AGE = 3 * 24 * 60 * 60 * 1000;
+
+// Addresses inside a private network, which a feed address must never reach.
+const internal = new BlockList();
+for (const [network, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 3]] as const)
+  internal.addSubnet(network, bits);
+for (const [network, bits] of [["::", 127], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const)
+  internal.addSubnet(network, bits, "ipv6");
+
+export const isInternal = (address: string) => internal.check(address, address.includes(":") ? "ipv6" : "ipv4");
+
+const readBody = async (response: Response) => {
+  if (!response.body) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+    size += chunk.length;
+    if (size > MAX_BYTES) throw new Error("The page is too large.");
+    chunks.push(chunk);
+  }
+  const charset = /charset=["']?([\w-]+)/i.exec(response.headers.get("content-type") ?? "")?.[1];
+  try {
+    return new TextDecoder(charset).decode(Buffer.concat(chunks));
+  } catch {
+    return Buffer.concat(chunks).toString();
+  }
+};
+
+/** Fetches a public https page. Each redirect is checked again, since it could point anywhere. */
+const load = async (address: string | URL) => {
+  let url = new URL(address);
+  const signal = AbortSignal.timeout(TIMEOUT);
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (url.protocol === "http:") url.protocol = "https:";
+    if (url.protocol !== "https:" || url.port) throw new Error("Only ordinary https addresses are allowed.");
+    // shortcut: the name is looked up again by fetch, so a hostile DNS server could still switch the address in between. Pin the address if people other than the admin can ever add feeds.
+    const addresses = await lookup(url.hostname.replace(/^\[|\]$/g, ""), { all: true }).catch(() => {
+      throw new Error(`${url.hostname} was not found.`);
+    });
+    if (addresses.some(({ address }) => isInternal(address))) throw new Error("This address is not on the public internet.");
+
+    const response = await fetch(url, {
+      signal,
+      redirect: "manual",
+      cache: "no-store",
+      headers: { "user-agent": `${AGENT}/1.0`, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8" },
+    }).catch((error: Error) => {
+      throw new Error(error.name === "TimeoutError" ? `${url.hostname} took too long to answer.` : `${url.hostname} could not be reached safely.`);
+    });
+
+    const next = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && next) {
+      await response.body?.cancel();
+      url = new URL(next, url);
+      continue;
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`${url.hostname} refused the request (${response.status}).`);
+    }
+    return { text: await readBody(response), url };
+  }
+  throw new Error("Too many redirects.");
+};
+
+/** Whether a robots.txt pattern covers a path: "*" stands for anything and a "$" at the end for the end of the path. */
+const covers = (pattern: string, path: string) => {
+  const parts = pattern.replace(/\$$/, "").split("*");
+  if (!path.startsWith(parts[0])) return false;
+  let at = parts[0].length;
+  for (const part of parts.slice(1)) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return !pattern.endsWith("$") || (parts.length > 1 ? path.endsWith(parts.at(-1)!) : at === path.length);
+};
+
+/** Whether a robots.txt lets us read a path: the group for us, or else for everyone, and in it the longest matching rule. */
+export const isAllowed = (robots: string, path: string) => {
+  const groups: { agents: string[]; rules: { allow: boolean; pattern: string }[] }[] = [];
+  for (const line of robots.split(/\r?\n/)) {
+    const [, key, value] = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]*)/i.exec(line) ?? [];
+    if (!key) continue;
+    let group = groups.at(-1);
+    if (key.toLowerCase() === "user-agent") {
+      if (!group || group.rules.length) groups.push((group = { agents: [], rules: [] }));
+      group.agents.push(value.trim().toLowerCase());
+    } else group?.rules.push({ allow: key.toLowerCase() === "allow", pattern: value.trim() });
+  }
+
+  const named = (agent: string) => groups.filter(({ agents }) => agents.includes(agent));
+  const ours = named(AGENT.toLowerCase());
+  const matches = (ours.length ? ours : named("*"))
+    .flatMap(({ rules }) => rules)
+    .filter(({ pattern }) => pattern && covers(pattern, path))
+    .sort((a, b) => b.pattern.length - a.pattern.length || Number(b.allow) - Number(a.allow));
+  return matches[0]?.allow ?? true;
+};
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@",
+  parseTagValue: false,
+  htmlEntities: true,
+  isArray: (name) => ["item", "entry", "url", "link"].includes(name),
+});
+
+// A tag with attributes or tags inside is parsed into an object. Attribute names start with "@".
+const text = (value: unknown): string =>
+  typeof value === "object" && value !== null
+    ? Object.entries(value).map(([name, inner]) => (name.startsWith("@") ? "" : text(inner))).join(" ")
+    : String(value ?? "");
+
+const cleanTitle = (value: unknown) =>
+  text(value)
+    .slice(0, 2000)
+    .replace(/<[^>]+>/g, "")
+    // Some feeds encode their text twice.
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Math.min(Number(code), 0x10ffff)))
+    .replace(/&(quot|apos|amp|nbsp);/g, (_, name: "quot" | "apos" | "amp" | "nbsp") => ({ quot: '"', apos: "'", amp: "&", nbsp: " " })[name])
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+
+const toDate = (value: unknown) => {
+  // "28 Dec 26" is not understood, "28 Dec 2026" is.
+  let written = text(value).trim().replace(/( [a-z]{3}) (\d\d) /i, "$1 20$2 ");
+  // A time without a zone comes from an outlet in Bangladesh; elsewhere they all name one.
+  if (/\d:\d\d/.test(written) && !/([+-]\d\d:?\d\d|[a-z]+)$/i.test(written)) written = `${written.replace("T", " ")} +06:00`;
+  const date = new Date(written);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+const toLink = (value: unknown, base: string) => {
+  const url = URL.parse(text(value).trim(), base);
+  // Anything else, such as "javascript:", would run when a reader clicks the headline.
+  if (!url || !/^https?:$/.test(url.protocol)) return null;
+  url.hash = "";
+  return url.href;
+};
+
+type Node = Record<string, unknown>;
+const list = (value: unknown) => (Array.isArray(value) ? (value as Node[]) : []);
+
+/** Reads RSS, RDF, Atom and Google News sitemaps. Returns null when the text is none of them. */
+export const parseFeed = (xml: string, base: string): { name: string; stories: FeedStory[] } | null => {
+  let root;
+  try {
+    root = parser.parse(xml);
+  } catch {
+    return null;
+  }
+
+  const channel = root.rss?.channel ?? root["rdf:RDF"]?.channel;
+  const raw = [
+    ...list(root.rss?.channel?.item ?? root["rdf:RDF"]?.item).map((item) => ({
+      title: item.title,
+      link: list(item.link)[0] ?? item.guid,
+      date: item.pubDate ?? item["dc:date"],
+    })),
+    ...list(root.feed?.entry).map((entry) => ({
+      title: entry.title,
+      link: (list(entry.link).find((link) => (link["@rel"] ?? "alternate") === "alternate") ?? {})["@href"],
+      date: entry.published ?? entry.updated,
+    })),
+    ...list(root.urlset?.url)
+      .filter((entry) => entry["news:news"])
+      .map((entry) => {
+        const news = entry["news:news"] as Node;
+        return { title: news["news:title"], link: entry.loc, date: news["news:publication_date"] };
+      }),
+  ];
+  if (!channel && !root.feed && !raw.length) return null;
+
+  const stories = raw.flatMap(({ title, link, date }) => {
+    const story = { title: cleanTitle(title), url: toLink(link, base), publishedAt: toDate(date) };
+    // Without a date we could be passing off an old story as news.
+    return story.title && story.url && story.publishedAt ? [story as FeedStory] : [];
+  });
+  stories.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const sitemapName = ((list(root.urlset?.url)[0]?.["news:news"] as Node | undefined)?.["news:publication"] as Node | undefined)?.["news:name"];
+  return { name: cleanTitle(channel?.title ?? root.feed?.title ?? sitemapName), stories: stories.slice(0, NEWEST) };
+};
+
+const robotsFor = (url: URL) => load(new URL("/robots.txt", url)).then(({ text }) => text, () => "");
+
+/** The stories of the last three days in a feed. Throws an error the admin can understand. */
+export const readFeed = async (address: string) => {
+  const url = new URL(address);
+  if (!isAllowed(await robotsFor(url), url.pathname + url.search)) throw new Error(`${url.hostname} asks automatic readers to stay away from this feed.`);
+  const page = await load(url);
+  const feed = parseFeed(page.text, page.url.href);
+  if (!feed) throw new Error("This address is not a news feed.");
+  const stories = feed.stories.filter(({ publishedAt }) => Date.parse(publishedAt) > Date.now() - MAX_AGE);
+  if (!stories.length) throw new Error("The feed has no stories from the last three days.");
+  return { ...feed, stories };
+};
+
+const COMMON_PATHS = ["/feed", "/rss.xml", "/rss", "/rss/rss.xml", "/feed.xml", "/news_sitemap.xml", "/news-sitemap.xml"];
+
+/** Finds the feed of a portal from its address, which may also be the address of a feed itself. */
+export const findFeed = async (address: string) => {
+  const start = URL.parse(address.includes("://") ? address : `https://${address}`);
+  if (!start) throw new Error("This is not a web address.");
+  const page = await load(start);
+  if (parseFeed(page.text, page.url.href)) return { feed: page.url.href, ...(await readFeed(page.url.href)) };
+
+  const announced = [...page.text.matchAll(/<link\b[^>]{0,1000}>/gi)]
+    .map(([tag]) => tag)
+    .filter((tag) => /type=["']?application\/(rss|atom)\+xml/i.test(tag))
+    .flatMap((tag) => /href=["']?([^"'\s>]+)/i.exec(tag)?.[1].replaceAll("&amp;", "&") ?? []);
+  const candidates = new Set([...announced.slice(0, 3), ...COMMON_PATHS].flatMap((path) => URL.parse(path, page.url)?.href ?? []));
+
+  // One at a time, to go easy on the site.
+  for (const feed of candidates) {
+    const found = await readFeed(feed).catch(() => null);
+    if (found) return { feed, ...found };
+  }
+  throw new Error(`No news feed was found on ${page.url.hostname}. If you know its address, paste that instead.`);
+};

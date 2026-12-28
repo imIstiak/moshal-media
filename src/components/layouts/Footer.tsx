@@ -44,17 +44,17 @@ export const Footer = ({ locale }: { locale: Locale }) => {
     const links = (base: string, names: Record<string, string>) =>
         Object.entries(names).map(([slug, name]) => (
             <li key={slug}>
-                <Link href={`/${locale}${base}/${slug}`} className="transition-colors hover:text-brand">
+                <Link href={`${base}/${slug}`} className="transition-colors hover:text-brand">
                     {name}
                 </Link>
             </li>
         ));
 
     return (
-        <footer className="bg-night text-background [--muted:#a8a497] [--ring:var(--brand)]">
+        <footer className="bg-night paper text-background [--muted:#a8a497] [--ring:var(--brand)]">
             <div className="wrap *:border-background/40">
                 <div className="border-b py-12 text-center lg:py-14">
-                    <Link href={`/${locale}`} aria-label={t.homeLabel} className="mx-auto mb-4 block w-fit">
+                    <Link href="/" aria-label={t.homeLabel} className="mx-auto mb-4 block w-fit">
                         <TorchMark className="size-24 lg:size-28" />
                     </Link>
                     <h2 className="headline text-[34px] lg:text-[55px]">{t.footer.aboutTitle}</h2>

@@ -48,7 +48,7 @@ export const getArticles = (locale: Locale): Article[] =>
     ...{ en, bn }[locale],
     author: authors[author][locale].name,
     authorSlug: author,
-    href: `/${locale}/articles/${article.slug}`,
+    href: `/articles/${article.slug}`,
   }));
 
 const data: (ArticleBase & Record<Locale, ArticleText> & { author: keyof typeof authors })[] = [

@@ -12,19 +12,23 @@ import { Suspense, useRef, useState } from "react";
 
 const TEASERS = ["the-last-neon-sign-makers", "what-a-wind-farm-means-for-a-small-town"];
 
+// The current address, "" on the home page. Pages are built at "/en/…" and "/bn/…" but served without it, so it is removed here
+// to keep the built page and the browser in agreement.
+const usePath = () => usePathname().replace(/^\/(en|bn)?(?=\/|$)/, "");
+
+// A plain link, not <Link>: proxy.ts saves the language, and the page must load again in it.
 const LanguageLink = ({ to, path = "" }: { to: Locale; path?: string }) => (
-    <Link href={`/${to}${path}`} lang={to} hrefLang={to} className="label">
+    <a href={`/${to}${path}`} lang={to} hrefLang={to} className="label">
         <span className="highlight">{dictionary[to].language}</span>
-    </Link>
+    </a>
 );
 
-// Same page, other language: swaps the leading "/en" or "/bn".
-const LanguageSwitch = ({ to }: { to: Locale }) => <LanguageLink to={to} path={usePathname().slice(3)} />;
+const LanguageSwitch = ({ to }: { to: Locale }) => <LanguageLink to={to} path={usePath()} />;
 
 const SectionLinks = ({ locale, path }: { locale: Locale; path?: string }) => (
     <ul className="flex justify-between">
         {Object.entries(dictionary[locale].sections).map(([slug, name]) => {
-            const href = `/${locale}/category/${slug}`;
+            const href = `/category/${slug}`;
             return (
                 <li key={slug}>
                     <Link href={href} aria-current={path === href ? "page" : undefined} className="label highlight">
@@ -36,9 +40,9 @@ const SectionLinks = ({ locale, path }: { locale: Locale; path?: string }) => (
     </ul>
 );
 
-const CurrentSectionLinks = ({ locale }: { locale: Locale }) => <SectionLinks locale={locale} path={usePathname()} />;
+const CurrentSectionLinks = ({ locale }: { locale: Locale }) => <SectionLinks locale={locale} path={usePath()} />;
 
-const HomeOnly = ({ children }: { children: React.ReactNode }) => (usePathname().length > 3 ? null : children);
+const HomeOnly = ({ children }: { children: React.ReactNode }) => (usePath() ? null : children);
 
 const Bars = () => (
     <span className="h-[18px] flex-1 border-y py-[3px]" aria-hidden>
@@ -84,7 +88,7 @@ export const Header = ({ locale }: { locale: Locale }) => {
                 </p>
                 <Link
                     ref={name}
-                    href={`/${locale}`}
+                    href="/"
                     aria-label={t.homeLabel}
                     className="headline block tracking-normal py-3 text-center text-[min(18vw,190px)] whitespace-nowrap [&:lang(bn)]:text-[min(24vw,200px)] [&:lang(bn)]:leading-[1.1]"
                 >
@@ -102,7 +106,7 @@ export const Header = ({ locale }: { locale: Locale }) => {
                 </Suspense>
             </div>
 
-            <div className="sticky top-0 z-40 bg-background">
+            <div className="sticky top-0 z-40 bg-background paper">
                 <div className="wrap">
                     <div className="flex min-h-12 items-center gap-6 border-y">
                         <button

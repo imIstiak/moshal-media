@@ -17,12 +17,15 @@ export const ArticleRow = ({ locale, article }: ArticleProps) => {
         <article className="group relative grid grid-cols-[96px_1fr] items-center gap-x-5 border-b py-6 md:grid-cols-[210px_1fr_auto] md:gap-x-10 md:px-5 md:py-9">
             <Image src={article.image} alt={article.alt} width={420} height={280} sizes="210px" className="aspect-square w-full object-cover max-md:row-span-2 max-md:self-start md:aspect-3/2" />
             <div>
-                <Link href={`/${locale}/category/${article.section}`} className="label relative z-10 text-muted">
+                <Link href={`/category/${article.section}`} className="label relative z-10 text-muted">
                     <span className="highlight">{t.sections[article.section]}</span>
                 </Link>
-                <h3 className="headline mt-2 text-[20px] md:text-[32px]">
+                {/* The headline style is inside the link: around it, Chrome would block clicks outside the text. */}
+                <h3>
                     <Link href={article.href} className="after:absolute after:inset-0">
-                        <span className="highlight">{article.title}</span>
+                        <span className="headline mt-2 block text-[20px] md:text-[32px]">
+                            <span className="highlight">{article.title}</span>
+                        </span>
                     </Link>
                 </h3>
                 <p className="note mt-3 line-clamp-4">{article.excerpt}</p>
@@ -58,7 +61,7 @@ export const ArticleFeature = ({ locale, article, children }: ArticleFeatureProp
             </div>
             <div className="flex flex-col items-start">
                 <p className="label w-full border-b pb-4 text-muted">
-                    <Link href={`/${locale}/category/${article.section}`} className="highlight">
+                    <Link href={`/category/${article.section}`} className="highlight">
                         {t.sections[article.section]}
                     </Link>
                 </p>

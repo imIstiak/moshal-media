@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleFeature } from "@/components/shared/ArticleRow";
+import { NewsList } from "@/components/shared/NewsList";
 import { SidebarList } from "@/components/shared/SidebarList";
 import { getArticles } from "@/data/articles";
-import { dictionary, hasLocale } from "@/data/dictionary";
+import { dictionary, hasLocale, type SectionSlug } from "@/data/dictionary";
 
 // The whole page depends on its address, so a click waits for it instead of flashing an empty page.
 export const instant = false;
@@ -19,7 +20,7 @@ const load = async (params: PageProps<"/[locale]/category/[section]">["params"])
   const t = dictionary[locale];
   const name = Object.entries(t.sections).find(([slug]) => slug === section)?.[1];
   if (!name) notFound();
-  return { locale, section, t, name };
+  return { locale, section: section as SectionSlug, t, name };
 };
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/category/[section]">): Promise<Metadata> {
@@ -45,7 +46,7 @@ export default async function SectionPage({ params }: PageProps<"/[locale]/categ
           {Object.entries(t.sections).map(([slug, title]) => (
             <li key={slug} className="shrink-0">
               <Link
-                href={`/${locale}/category/${slug}`}
+                href={`/category/${slug}`}
                 aria-current={slug === section ? "page" : undefined}
                 className="label highlight"
               >
@@ -62,6 +63,7 @@ export default async function SectionPage({ params }: PageProps<"/[locale]/categ
           <SidebarList locale={locale} title={t.moreIn(name)} articles={more} />
         </div>
       )}
+      <NewsList locale={locale} section={section} />
       <div className="border-t-3 border-double pt-8 pb-14">
         <SidebarList locale={locale} title={t.elsewhere} articles={elsewhere} />
       </div>
