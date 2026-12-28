@@ -1,26 +1,136 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f2efe6;
+  --foreground: #000000;
+  /* Yellow is unreadable as text on cream, so it is only a fill there. It can be text on `night`. */
+  --brand: #ffc800;
+  --night: #1b1a14;
+  --muted: #6a6861;
+  /* Focus ring; dark sections switch it to `brand`. */
+  --ring: var(--foreground);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: var(--brand);
+  --color-night: var(--night);
+  --color-muted: var(--muted);
+  --font-display: var(--font-playfair), serif;
+  --font-serif: var(--font-source), serif;
+  --font-sans: var(--font-inter), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Shared page width, so the masthead, sections and footer line up. */
+@utility wrap {
+  --gutter: 1rem;
+  width: 100%;
+  max-width: calc(75rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+
+  @media (width >= 48rem) {
+    --gutter: 2.5rem;
+  }
+}
+
+/* Bangla has taller letters, and its font has no italics, so the text styles have their own Bangla settings. */
+@utility headline {
+  @apply font-display;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+
+  &:lang(bn) {
+    line-height: 1.4;
+  }
+}
+
+@utility teaser {
+  @apply font-display;
+  font-style: italic;
+  line-height: 1.2;
+  text-wrap: pretty;
+
+  &:lang(bn) {
+    font-style: normal;
+    line-height: 1.45;
+  }
+}
+
+@utility note {
+  @apply font-serif;
+  font-style: italic;
+
+  &:lang(bn) {
+    font-style: normal;
+  }
+}
+
+@utility label {
+  @apply font-sans;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+
+  &:lang(bn) {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+}
+
+/* A highlighter stroke that sweeps across links on hover and marks the current page. */
+@utility highlight {
+  background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 80% / 0 55%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-size 0.35s ease-out;
+
+  &:is(:hover, .group:hover *, .group:focus-visible *, [aria-current="page"], mark) {
+    background-size: 100% 55%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility btn {
+  display: inline-block;
+  cursor: pointer;
+  padding: 0.875rem 1.5rem;
+  text-align: center;
+  color: var(--background);
+  background: var(--foreground);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+
+  &:hover {
+    color: #000;
+    background: var(--brand);
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply font-serif;
+}
+
+/* One font for all Bangla text. Spacing out or squeezing its letters breaks the words. */
+:lang(bn) {
+  --font-playfair: var(--font-hind);
+  --font-source: var(--font-hind);
+  --font-inter: var(--font-hind);
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }

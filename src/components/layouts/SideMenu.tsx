@@ -1,0 +1,47 @@
+"use client";
+
+import { Modal } from "@/components/shared/Modal";
+import { dictionary, type Locale } from "@/data/dictionary";
+import { motion, stagger } from "motion/react";
+import Link from "next/link";
+
+type SideMenuProps = {
+    locale: Locale;
+    open: boolean;
+    onClose: () => void;
+};
+
+const item = { closed: { opacity: 0, y: 10 }, open: { opacity: 1, y: 0 } };
+
+export const SideMenu = ({ locale, open, onClose }: SideMenuProps) => {
+    const t = dictionary[locale];
+
+    const link = (path: string, name: string, className: string) => (
+        <motion.li key={path} variants={item}>
+            <Link href={`/${locale}${path}`} className={`block py-2 ${className}`}>
+                <span className="highlight">{name}</span>
+            </Link>
+        </motion.li>
+    );
+
+    return (
+        <Modal open={open} label={t.menu} closeLabel={t.close} fullScreen onClose={onClose}>
+            <motion.aside
+                id="side-menu"
+                initial="closed"
+                animate="open"
+                variants={{ open: { transition: { delayChildren: stagger(0.03) } } }}
+            >
+                <nav aria-label={t.menu}>
+                    <ul className="py-4">
+                        {Object.entries(t.sections).map(([slug, name]) => link(`/category/${slug}`, name, "headline text-2xl"))}
+                    </ul>
+                    <ul className="border-t pt-4">
+                        {link("", t.home, "label")}
+                        {Object.entries(t.pages).map(([slug, name]) => link(`/${slug}`, name, "label"))}
+                    </ul>
+                </nav>
+            </motion.aside>
+        </Modal>
+    )
+}
