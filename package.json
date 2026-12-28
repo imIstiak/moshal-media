@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "vercel-build": "node supabase/seed.mjs && next build",
+    "db:live": "bash supabase/run-live.sh",
     "kill:dev": "pkill -f \"$PWD/node_modules/.bin/next dev\" || echo 'No dev server is running.'",
     "start": "next start",
     "lint": "eslint",

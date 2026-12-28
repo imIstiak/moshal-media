@@ -17,13 +17,13 @@ export const Columns = ({ items }: ColumnsProps) => {
     return (
         <div className="relative mt-3 mb-7 ml-11 h-52 text-xs text-muted">
             {steps.map((step) => (
-                <span key={step} aria-hidden className="absolute inset-x-0 border-t border-black/10" style={{ bottom: percent(step) }}>
+                <span key={step} aria-hidden className="absolute inset-x-0 border-t border-amber-200" style={{ bottom: percent(step) }}>
                     <span className="absolute right-full -translate-y-1/2 pr-2 tabular-nums">{step.toLocaleString("en")}</span>
                 </span>
             ))}
             <ul className="absolute inset-0 flex">
                 {items.map(({ key, name, value, note }, i) => (
-                    <li key={key} className="group relative flex flex-1 items-end justify-center px-0.5 hover:bg-black/4">
+                    <li key={key} className="group relative flex flex-1 items-end justify-center px-0.5 hover:bg-amber-50">
                         <span className="sr-only">{note}</span>
                         <span aria-hidden className={`w-full max-w-6 grow-up bg-ink transition-colors group-hover:bg-brand ${value ? "min-h-0.5" : ""}`} style={{ height: percent(value) }} />
                         {(items.length - 1 - i) % every === 0 && (

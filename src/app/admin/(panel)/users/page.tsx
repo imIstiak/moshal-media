@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
-import { DialogButton } from "@/components/shared/AdminDialog";
-import { Badge, field, fieldLabel, Table, time } from "@/components/shared/AdminUi";
-import { adminColumns, requireAdmin, type Admin } from "@/lib/admins";
-import { db } from "@/lib/db";
-import { canGrant, type Role } from "@/lib/permissions";
-import { addUser, changeUser } from "./actions";
+import { DialogButton, ViewButton } from "@/components/shared/AdminDialog";
+import { Avatar, Badge, Table, time } from "@/components/shared/AdminUi";
+import { getAdmins, requireAdmin, rolesToGive } from "@/lib/admins";
+import { photoUrl } from "@/lib/content";
+import { canGrant } from "@/lib/permissions";
+import { changeUser } from "./actions";
+import { AddUser, EditAccount, EditUser } from "./UserForms";
 
 export const metadata: Metadata = { title: "Users" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
@@ -13,55 +14,22 @@ export const instant = false;
 
 export default async function UsersPage() {
   const me = await requireAdmin("users");
-  const [{ data: users }, { data: roles }] = await Promise.all([
-    db().from("admins").select(adminColumns).order("created_at").overrideTypes<Admin[], { merge: false }>().throwOnError(),
-    db().from("roles").select().order("id").overrideTypes<Role[], { merge: false }>().throwOnError(),
-  ]);
-
-  const options = roles
-    .filter((role) => canGrant(me.role, role))
-    .map(({ id, name }) => (
-      <option key={id} value={id}>
-        {name}
-      </option>
-    ));
+  const [users, roles] = await Promise.all([getAdmins(), rolesToGive(me)]);
 
   return (
     <>
       <div className="flex justify-end">
-        <DialogButton title="Add user">
-          <ActionForm action={addUser}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={fieldLabel}>
-                Name
-                <input name="name" required maxLength={80} autoComplete="off" className={field} />
-              </label>
-              <label className={fieldLabel}>
-                Role
-                <select name="role" defaultValue={roles.find(({ name }) => name === "Editor")?.id} className={field}>
-                  {options}
-                </select>
-              </label>
-              <label className={`sm:col-span-2 ${fieldLabel}`}>
-                Email
-                <input type="email" name="email" required autoComplete="off" className={field} />
-              </label>
-            </div>
-            <FormButtons>Add user</FormButtons>
-          </ActionForm>
-        </DialogButton>
+        <AddUser title="Add user" roles={roles} />
       </div>
 
-      <Table head={["User", "Role", "Can log in", ""]}>
+      <Table head={["User", "Role", "Can log in & Created At", ""]}>
         {users.map((user) => {
           const isEditable = user.id !== me.id && canGrant(me.role, user.role);
           return (
-            <tr key={user.id} className="hover:bg-black/2">
+            <tr key={user.id} className="hover:bg-amber-50">
               <td>
                 <span className="flex items-start gap-3">
-                  <span aria-hidden className={`grid size-9 shrink-0 place-content-center rounded-full font-semibold transition-colors ${user.active ? "bg-brand" : "bg-black/10"}`}>
-                    {[...user.name][0]}
-                  </span>
+                  <Avatar name={user.name} photo={user.photo && photoUrl(user.photo)} isOff={!user.active} />
                   <span>
                     <span className="font-medium">{user.name}</span> {user.id === me.id && <span className="text-muted">(you)</span>}
                     <span className="block text-muted">{user.email}</span>
@@ -81,25 +49,21 @@ export default async function UsersPage() {
                 ) : (
                   <span className="block py-1.5">{user.active ? "Yes" : "No"}</span>
                 )}
-                <span className="block text-muted">Added {time(user.created_at)}</span>
               </td>
               <td>
+                {user.id === me.id && (
+                  <div className="flex justify-end">
+                    <EditAccount me={me} />
+                  </div>
+                )}
+                {user.id !== me.id && !isEditable && (
+                  <div className="flex justify-end">
+                    <ViewButton name={user.name} rows={[["Email", user.email], ["Phone", user.phone], ["Address", user.address], ["Added", time(user.created_at)]]} />
+                  </div>
+                )}
                 {isEditable && (
                   <div className="ml-auto flex w-80 flex-wrap justify-end gap-2">
-                    <DialogButton title={`Edit ${user.name}`} name="Edit" look="plain">
-                      <ActionForm action={changeUser}>
-                        <input type="hidden" name="id" value={user.id} />
-                        <label className={fieldLabel}>
-                          Role
-                          <select name="role" defaultValue={user.role.id} className={field}>
-                            {options}
-                          </select>
-                        </label>
-                        <FormButtons name="do" value="role">
-                          Save changes
-                        </FormButtons>
-                      </ActionForm>
-                    </DialogButton>
+                    <EditUser user={user} roles={roles} />
                     <DialogButton title={`New password for ${user.name}`} name="New password" look="plain">
                       <ActionForm action={changeUser}>
                         <input type="hidden" name="id" value={user.id} />

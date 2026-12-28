@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
 import { Badge, Empty, field, fieldLabel, Table } from "@/components/shared/AdminUi";
-import { DialogButton, EditDialog } from "@/components/shared/AdminDialog";
+import { DialogButton, EditDialog, ViewButton } from "@/components/shared/AdminDialog";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { getCategories, getHome } from "@/lib/content";
 import { db, type Topic } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { inOrder } from "@/lib/topics";
+import { inOrder, scopes } from "@/lib/topics";
 import { changeTopic, saveTopic, switchAutomatic, switchSubject } from "./actions";
 
 export const metadata: Metadata = { title: "Hot topics" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
 export const instant = false;
 
-const scopes = ["bangladesh", "world"] as const;
 const lists = dictionary.en.hotTopics.lists;
 
 const countToday = async (section: string) => {
@@ -93,12 +92,12 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
                 <Empty>No topics yet.</Empty>
               ) : (
                 <ActionForm action={changeTopic}>
-                  <Table head={["Topic", "Keywords", "In the last day", "Chosen", "Home page", ""]}>
+                  <Table head={["Topic", "In the last day", "Chosen", "Home page", ""]}>
                     {list.map((topic) => {
                       const { id, name_en, name_bn, words_en, words_bn, found_as, hidden, top_at, outlets, stories } = topic;
                       const name = name_en || name_bn || [...words_en, ...words_bn][0];
                       return (
-                        <tr key={id} className={`hover:bg-black/2 ${hidden ? "text-muted" : ""}`}>
+                        <tr key={id} className={`hover:bg-amber-50 ${hidden ? "text-muted" : ""}`}>
                           <td className="min-w-36 font-medium">
                             {name_en || (!name_bn && name)}
                             {name_bn && (
@@ -106,12 +105,6 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
                                 {name_bn}
                               </span>
                             )}
-                          </td>
-                          <td className="min-w-40 text-muted">
-                            {words_en.join(", ")}
-                            <span lang="bn" className="block">
-                              {words_bn.join(", ")}
-                            </span>
                           </td>
                           <td className="whitespace-nowrap">
                             {stories} {stories === 1 ? "headline" : "headlines"}
@@ -124,8 +117,13 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
                           </td>
                           <td>{hidden ? <Badge tone="off">Hidden</Badge> : onHome.has(id) ? <Badge tone="good">{top_at ? "On top" : "Shown"}</Badge> : <span className="text-muted">{stories ? "Further down" : "No news yet"}</span>}</td>
                           <td>
+                            {!isEditor && (
+                              <span className="flex justify-end">
+                                <ViewButton name={name} rows={[["Keywords, English", words_en.join(", ")], ["Keywords, বাংলা", words_bn.join(", ")]]} />
+                              </span>
+                            )}
                             {isEditor && (
-                              <span className="ml-auto flex w-72 flex-wrap justify-end gap-2">
+                              <span className="ml-auto flex w-80 flex-wrap justify-end gap-2">
                                 {!hidden && (
                                   <ActionButton name="do" value={`${top_at ? "untop" : "top"}:${id}`} aria-label={`${top_at ? "Take off top" : "Put on top"}: ${name}`}>
                                     {top_at ? "Take off top" : "Put on top"}
@@ -134,7 +132,7 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
                                 <ActionButton name="do" value={`${hidden ? "show" : "hide"}:${id}`} aria-label={`${hidden ? "Show" : "Hide"}: ${name}`}>
                                   {hidden ? "Show" : "Hide"}
                                 </ActionButton>
-                                <Link href={`/admin/topics?edit=${id}`} scroll={false} aria-label={`Edit ${name}`} className="border border-black/20 bg-white px-3 py-1.5 transition-colors hover:bg-black/5">
+                                <Link href={`/admin/topics?edit=${id}`} scroll={false} aria-label={`Edit ${name}`} className="border border-amber-300 bg-white px-3 py-1.5 transition-colors hover:bg-amber-100">
                                   Edit
                                 </Link>
                                 {/* Deleting an automatic one would be pointless: the next search brings it back. Hiding keeps it away. */}
@@ -162,7 +160,7 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
         <div className="mt-3">
           <Table head={["Topic", "In the last day", "Readers see it in", "On the home page"]}>
             {subjects.map(({ slug, name, name_bn, onHome, today }) => (
-              <tr key={slug} className="hover:bg-black/2">
+              <tr key={slug} className="hover:bg-amber-50">
                 <td className="min-w-36 font-medium">
                   {name}
                   <span lang="bn" className="block">

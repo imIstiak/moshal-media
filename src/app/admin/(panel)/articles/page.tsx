@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Badge, buttonLooks, buttonShape, Empty, statuses, Table, time } from "@/components/shared/AdminUi";
+import { Badge, buttonLooks, buttonShape, Empty, statuses, Table, Tabs, time } from "@/components/shared/AdminUi";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { getCategories, photoUrl } from "@/lib/content";
@@ -37,13 +37,10 @@ export default async function ArticlesPage({ searchParams }: PageProps<"/admin/a
     <>
       {typeof search.edit === "string" && <ArticleEditor key={search.edit} id={search.edit} back={path} isEditor={isEditor} />}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <nav aria-label="Status" className="flex gap-1 border border-black/10 bg-white p-1 text-sm">
-          {(Object.keys(statuses) as Status[]).map((other) => (
-            <Link key={other} href={`/admin/articles?status=${other}`} aria-current={other === status ? "page" : undefined} className="px-3 py-1.5 hover:bg-black/5 aria-[current=page]:bg-brand aria-[current=page]:font-medium">
-              {statuses[other].name}
-            </Link>
-          ))}
-        </nav>
+        <Tabs
+          label="Status"
+          tabs={(Object.keys(statuses) as Status[]).map((other) => ({ name: statuses[other].name, href: `/admin/articles?status=${other}`, isOpen: other === status }))}
+        />
         {isEditor && (
           <Link href={`${path}&edit=new`} scroll={false} className={`${buttonShape} ${buttonLooks.primary} px-4! py-2!`}>
             Write an article
@@ -56,13 +53,13 @@ export default async function ArticlesPage({ searchParams }: PageProps<"/admin/a
       ) : (
         <Table head={["Article", "Languages", "Category", "Author", status === "draft" ? "Last change" : "Published"]}>
           {articles.map((article) => (
-            <tr key={article.id} className="hover:bg-black/2">
+            <tr key={article.id} className="hover:bg-amber-50">
               <td className="min-w-72">
                 <Link href={`${path}&edit=${article.id}`} scroll={false} className="flex items-center gap-4 font-medium hover:underline">
                   {article.image ? (
                     <Image src={photoUrl(article.image)} alt="" width={96} height={64} className="aspect-3/2 w-18 shrink-0 object-cover" />
                   ) : (
-                    <span className="aspect-3/2 w-18 shrink-0 bg-black/10" />
+                    <span className="aspect-3/2 w-18 shrink-0 bg-amber-100" />
                   )}
                   {article.title_en || <span lang="bn">{article.title_bn}</span>}
                 </Link>

@@ -49,7 +49,7 @@ const Frame = ({ ref, title, width = "max-w-2xl", closing, isFilter, onClose, ch
             aria-labelledby={titleId}
             // A click outside closes it as well, where the browser knows this.
             closedby="any"
-            className={`m-auto w-full ${width} slide-in border border-black/30 bg-white text-left text-base font-normal whitespace-normal text-ink [--from:0_12px] backdrop:bg-black/50 ${closing ? "translate-y-3 opacity-0 backdrop:opacity-0" : ""}`}
+            className={`m-auto w-full ${width} slide-in border border-amber-300 bg-white text-left text-base font-normal whitespace-normal text-ink [--from:0_12px] backdrop:bg-muted/50 ${closing ? "translate-y-3 opacity-0 backdrop:opacity-0" : ""}`}
             onCancel={(event) => {
                 // Modals inside this one, and file fields, send this event too.
                 if (event.target !== event.currentTarget) return;
@@ -69,7 +69,7 @@ const Frame = ({ ref, title, width = "max-w-2xl", closing, isFilter, onClose, ch
                 </h2>
                 <CloseDialog value={onClose}>{children}</CloseDialog>
                 {/* Last, so that the first field gets the focus. */}
-                <button type="button" data-close aria-label="Close" className="absolute top-4 right-4 grid size-9 cursor-pointer place-content-center transition-colors hover:bg-black/5">
+                <button type="button" data-close aria-label="Close" className="absolute top-4 right-4 grid size-9 cursor-pointer place-content-center transition-colors hover:bg-amber-100">
                     <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
                         <path d="M6 6l12 12M18 6L6 18" />
                     </svg>
@@ -138,6 +138,20 @@ export const DialogButton = ({ title, name, look = "primary", isFilter, children
         </>
     );
 };
+
+/** What a table leaves out, for people who may look but not edit. */
+export const ViewButton = ({ name, rows }: { name: string; rows: [name: string, value: React.ReactNode][] }) => (
+    <DialogButton title={`View ${name}`} name="View" look="plain">
+        <dl className="divide-y divide-amber-200 border-y border-amber-200 text-sm">
+            {rows.map(([name, value], i) => (
+                <div key={i} className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
+                    <dt className="text-muted">{name}</dt>
+                    <dd className="min-w-0 wrap-anywhere">{value || "–"}</dd>
+                </div>
+            ))}
+        </dl>
+    </DialogButton>
+);
 
 /** Open while the address of the page names what is edited, so Back closes it too. `back` is the address without that. */
 export const EditDialog = ({ back, ...props }: { title: React.ReactNode; width?: string; back: string; children: React.ReactNode }) => {

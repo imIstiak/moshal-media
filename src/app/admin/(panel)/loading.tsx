@@ -4,7 +4,7 @@ export default function Loading() {
     <div role="status" className="space-y-6">
       <span className="sr-only">Loading…</span>
       {["h-4 w-80", "h-32", "h-96"].map((size) => (
-        <div key={size} className={`max-w-full animate-pulse bg-black/5 motion-reduce:animate-none ${size}`} />
+        <div key={size} className={`max-w-full animate-pulse bg-amber-100 motion-reduce:animate-none ${size}`} />
       ))}
     </div>
   );

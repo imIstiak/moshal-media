@@ -135,7 +135,7 @@ export default async function NewsPage({ params, searchParams }: PageProps<"/adm
 
           <Table head={["", "Headline", "Category", "Time", ""]}>
             {stories.data.map(({ id, title, url, section, shown_at, portal, pins }) => (
-              <tr key={id} className="hover:bg-black/2">
+              <tr key={id} className="hover:bg-amber-50">
                 <td className="w-10 pr-0!">{(isEditor || isPinner) && <input type="checkbox" name="id" value={id} aria-label={`Select: ${title}`} className="mt-px tick-box" />}</td>
                 <td className="min-w-72">
                   <Link href={`${path}/${encodeURIComponent(newsSlug({ id, title }))}`} lang={portal.locale} className="font-medium hover:underline">

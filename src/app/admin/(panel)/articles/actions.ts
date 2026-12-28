@@ -8,21 +8,10 @@ import { toMinutes, toSlug } from "@/lib/article-text";
 import type { Texts } from "@/lib/content";
 import { db } from "@/lib/db";
 import { text, type Answer } from "@/lib/form";
+import { readPhoto, removePhoto, savePhoto } from "@/lib/photos";
 import { showChanges } from "@/lib/show-changes";
 
 const parts = { title: "headline", excerpt: "summary", alt: "photo description", body: "text" };
-const MAX_PHOTO = 3_500_000;
-
-const photos = () => db().storage.from("photos");
-
-const removePhoto = async (image?: string) => {
-  if (image) await photos().remove([image]);
-};
-
-const isJpeg = async (file: File) => {
-  const [a, b, c] = new Uint8Array(await file.slice(0, 3).arrayBuffer());
-  return a === 0xff && b === 0xd8 && c === 0xff;
-};
 
 /** What is still missing before an article can be published. */
 const findGaps = (texts: Texts, hasPhoto: boolean) => {
@@ -51,21 +40,15 @@ export async function saveArticle(form: FormData): Promise<Answer> {
   const { data: old } = await db().from("articles").select("slug, image, published_at").eq("id", id).maybeSingle().throwOnError();
   if (id && !old) return { error: "Someone deleted this article. Copy your text before you leave this page." };
 
-  const photo = form.get("photo");
-  const upload = photo instanceof File && photo.size > 0 ? photo : null;
-  if (upload && (upload.size > MAX_PHOTO || !(await isJpeg(upload)))) return { error: "This photo cannot be used. Try another one." };
+  const upload = await readPhoto(form);
+  if (upload && "error" in upload) return upload;
 
   const gap = status === "published" && findGaps(texts, Boolean(upload || old?.image));
   if (gap) return { error: gap };
   const credit = text(form, "credit");
   if (status === "published" && !credit) return { error: "Not published. Fill in the photo courtesy: who took the photo, or where it is from." };
 
-  let image = old?.image ?? "";
-  if (upload) {
-    image = `${randomUUID()}.jpg`;
-    const { error } = await photos().upload(image, upload, { contentType: "image/jpeg", cacheControl: "31536000" });
-    if (error) throw error;
-  }
+  const image = upload ? await savePhoto(upload) : (old?.image ?? "");
 
   // The address follows the headline until readers have seen it.
   const slug = old?.published_at ? old.slug : toSlug(texts.title_en) || (old?.slug.startsWith("story-") ? old.slug : `story-${Date.now().toString(36)}`);

@@ -16,7 +16,7 @@ type FilterProps = {
 export const Filter = ({ path, chosen, children }: FilterProps) => (
     <div role="search" className="flex flex-wrap items-center justify-end gap-2 text-sm">
         {chosen.map((text) => (
-            <span key={text} className="max-w-full truncate bg-black/10 px-3 py-1.5">
+            <span key={text} className="max-w-full truncate bg-amber-100 px-3 py-1.5">
                 {text}
             </span>
         ))}

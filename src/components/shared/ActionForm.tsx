@@ -126,8 +126,8 @@ export const ActionSwitch = ({ on, children, ...props }: ActionSwitchProps) => {
     return (
         <ActionButton {...props} look="switch" role="switch" aria-checked={isOn}>
             {children}
-            <span aria-hidden className={`h-5 w-9 border p-0.5 transition-colors ${isOn ? "border-black bg-brand" : "border-black/50 bg-white group-hover:bg-black/5"}`}>
-                <span className={`block size-3.5 transition-transform motion-reduce:transition-none ${isOn ? "translate-x-4 bg-black" : "bg-black/50"}`} />
+            <span aria-hidden className={`h-5 w-9 border p-0.5 transition-colors ${isOn ? "border-black bg-brand" : "border-bronze bg-white group-hover:bg-amber-100"}`}>
+                <span className={`block size-3.5 transition-transform motion-reduce:transition-none ${isOn ? "translate-x-4 bg-black" : "bg-bronze"}`} />
             </span>
         </ActionButton>
     );

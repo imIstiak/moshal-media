@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ActionButton, ActionForm } from "@/components/shared/ActionForm";
 import { EditDialog } from "@/components/shared/AdminDialog";
 import { Badge, Card, Empty, field, fieldLabel, statuses, time } from "@/components/shared/AdminUi";
+import { PhotoField } from "@/components/shared/PhotoField";
 import { dictionary, locales } from "@/data/dictionary";
 import { getCategories, photoUrl, type Texts } from "@/lib/content";
 import { db, type Status } from "@/lib/db";
 import { deleteArticle, saveArticle } from "./actions";
-import { PhotoField } from "./PhotoField";
 
 type Row = Texts & {
   id: number;
@@ -156,7 +156,7 @@ export const ArticleEditor = async ({ id, back, isEditor }: ArticleEditorProps) 
       </ActionForm>
 
       {article && isEditor && (
-        <ActionForm action={deleteArticle} className="mt-6 border-t border-black/10 pt-5">
+        <ActionForm action={deleteArticle} className="mt-6 border-t border-amber-200 pt-5">
           <input type="hidden" name="id" value={article.id} />
           <ActionButton look="danger" question="Delete this article and its photo? This cannot be undone.">
             Delete article

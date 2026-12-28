@@ -16,7 +16,7 @@ export async function logIn(form: FormData): Promise<Answer> {
   const { data: admin } = await db().from("admins").select("id, session_version, must_change_password").eq("id", checked.id).eq("active", true).maybeSingle().throwOnError();
   if (!admin) return { error: "This account may not use the dashboard." };
   await startSession(admin);
-  return { open: admin.must_change_password ? "/admin/account" : "/admin" };
+  return { open: admin.must_change_password ? "/admin/settings" : "/admin" };
 }
 
 /** Makes the first owner. Refused as soon as there is an owner. */

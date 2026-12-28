@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton, ActionForm, FormButtons } from "@/components/shared/ActionForm";
 import { field, fieldLabel, Table } from "@/components/shared/AdminUi";
-import { DialogButton, EditDialog } from "@/components/shared/AdminDialog";
+import { DialogButton, EditDialog, ViewButton } from "@/components/shared/AdminDialog";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { db } from "@/lib/db";
@@ -42,25 +42,20 @@ export default async function AuthorsAdminPage({ searchParams }: PageProps<"/adm
           </ActionForm>
         </EditDialog>
       )}
-      <Table head={["Author", "About", ""]}>
+      <Table head={["Name, English", "Name, বাংলা", ""]}>
         {authors.map(({ id, name_en, name_bn, bio_en, bio_bn }) => (
-          <tr key={id} className="hover:bg-black/2">
-            <td className="min-w-44">
-              <span className="font-medium">{name_en}</span>
-              <span lang="bn" className="block text-muted">
-                {name_bn}
-              </span>
-            </td>
-            <td className="min-w-72">
-              {bio_en}
-              <span lang="bn" className="block text-muted">
-                {bio_bn}
-              </span>
-            </td>
+          <tr key={id} className="hover:bg-amber-50">
+            <td className="font-medium">{name_en}</td>
+            <td lang="bn">{name_bn}</td>
             <td>
+              {!isEditor && (
+                <div className="flex justify-end">
+                  <ViewButton name={name_en} rows={[["About, English", bio_en], ["About, বাংলা", bio_bn]]} />
+                </div>
+              )}
               {isEditor && (
                 <div className="ml-auto flex w-52 flex-wrap justify-end gap-2">
-                  <Link href={`/admin/authors?edit=${id}`} scroll={false} aria-label={`Edit ${name_en}`} className="border border-black/20 bg-white px-3 py-1.5 transition-colors hover:bg-black/5">
+                  <Link href={`/admin/authors?edit=${id}`} scroll={false} aria-label={`Edit ${name_en}`} className="border border-amber-300 bg-white px-3 py-1.5 transition-colors hover:bg-amber-100">
                     Edit
                   </Link>
                   <ActionForm action={removeAuthor} className="contents">

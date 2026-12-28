@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton, ActionForm, FormButtons } from "@/components/shared/ActionForm";
 import { DialogButton } from "@/components/shared/AdminDialog";
-import { Badge, Card, field, fieldLabel, statuses, Table } from "@/components/shared/AdminUi";
+import { Badge, Card, field, fieldLabel, statuses, Table, Tabs } from "@/components/shared/AdminUi";
 import { dictionary, hasLocale, locales } from "@/data/dictionary";
 import { homeBlocks, type BlockKey, type HomeBlock } from "@/data/home";
 import { requireAdmin } from "@/lib/admins";
@@ -45,13 +45,10 @@ export default async function HomeAdminPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <nav aria-label="Language of the list" className="flex w-fit gap-1 border border-black/10 bg-white p-1 text-sm">
-          {locales.map((other) => (
-            <Link key={other} href={`/admin/home?language=${other}`} aria-current={other === locale ? "page" : undefined} className="px-3 py-1.5 hover:bg-black/5 aria-[current=page]:bg-brand aria-[current=page]:font-medium">
-              {dictionary[other].language} home page
-            </Link>
-          ))}
-        </nav>
+        <Tabs
+          label="Language of the list"
+          tabs={locales.map((other) => ({ name: `${dictionary[other].language} home page`, href: `/admin/home?language=${other}`, isOpen: other === locale }))}
+        />
         {isEditor && (
           <ActionForm action={makeAutomatic}>
             <ActionButton question="Unpin everything and let every block fill itself?">Make everything automatic</ActionButton>
@@ -210,7 +207,7 @@ export default async function HomeAdminPage({ searchParams }: PageProps<"/admin/
                     {items.map(({ key, title, pin }, i) => {
                       const place = pin ? seenPins.indexOf(pin) : -1;
                       return (
-                        <tr key={key} className="hover:bg-black/2">
+                        <tr key={key} className="hover:bg-amber-50">
                           <td>{i + 1}</td>
                           <td lang={locale} className="min-w-48 font-medium">
                             {title}
@@ -249,7 +246,7 @@ export default async function HomeAdminPage({ searchParams }: PageProps<"/admin/
                       const title = article ? article.title_en || article.title_bn : story?.title;
                       const status = (article ?? story)?.status;
                       return (
-                        <tr key={id} className="hover:bg-black/2">
+                        <tr key={id} className="hover:bg-amber-50">
                           <td>
                             {title} {status && status !== "published" && <Badge tone="off">{statuses[status]?.name ?? "Deleted"}</Badge>}
                           </td>

@@ -74,7 +74,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
         {numbers.map(({ name, value, href }) => (
           <li key={name}>
-            <Link href={href} className="block h-full border border-black/10 bg-white p-5 transition-colors hover:border-black/40">
+            <Link href={href} className="block h-full border border-amber-200 bg-white p-5 transition-colors hover:border-bronze">
               <span className="block text-3xl font-semibold tabular-nums">{value.toLocaleString("en")}</span>
               <span className="mt-1 block text-sm text-muted">{name}</span>
             </Link>

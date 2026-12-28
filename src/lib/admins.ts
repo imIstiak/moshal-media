@@ -5,13 +5,19 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db, isDatabaseSet } from "./db";
-import { can, type Permission, type Role } from "./permissions";
+import { text } from "./form";
+import { can, canGrant, type Permission, type Role } from "./permissions";
+import { readPhoto, removePhoto, savePhoto } from "./photos";
 import { createSession, readSession, SESSION_COOKIE, SESSION_SECONDS } from "./session";
 
 export type Admin = {
   id: string;
   name: string;
   email: string;
+  phone: string;
+  address: string;
+  /** The name of an uploaded photo. */
+  photo: string;
   active: boolean;
   must_change_password: boolean;
   session_version: number;
@@ -19,7 +25,14 @@ export type Admin = {
   role: Role;
 };
 
-export const adminColumns = "id, name, email, active, must_change_password, session_version, created_at, role:roles!inner(id, name, permissions, is_owner)";
+// "*", so that logging in still works while the live database waits for a new column.
+export const adminColumns: string = "*, role:roles!inner(id, name, permissions, is_owner)";
+
+export const getAdmins = async () =>
+  (await db().from("admins").select(adminColumns).order("created_at").overrideTypes<Admin[], { merge: false }>().throwOnError()).data;
+
+export const rolesToGive = async (me: Admin) =>
+  (await db().from("roles").select().order("id").overrideTypes<Role[], { merge: false }>().throwOnError()).data.filter((role) => canGrant(me.role, role));
 
 /** The person who is logged in. Read from the database each time, so blocking someone or changing a role works at once. */
 export const getAdmin = cache(async () => {
@@ -43,7 +56,7 @@ export const getAdmin = cache(async () => {
 export const requireAdmin = async (permission?: Permission) => {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
-  if (admin.must_change_password) redirect("/admin/account");
+  if (admin.must_change_password) redirect("/admin/settings");
   if (permission && !can(admin.role, permission)) redirect("/admin");
   return admin;
 };
@@ -68,7 +81,7 @@ export const checkPassword = async (email: string, password: string): Promise<{ 
   throw error;
 };
 
-type NewAdmin = { name: string; email: string; password: string; role_id: number; must_change_password: boolean };
+type NewAdmin = Pick<Admin, "name" | "email" | "must_change_password"> & Partial<Pick<Admin, "phone" | "address" | "photo">> & { password: string; role_id: number };
 
 /** Adds an account to Supabase Auth, which keeps the password, and to our own list of admins. */
 export const createAdmin = async ({ password, ...person }: NewAdmin): Promise<Pick<Admin, "id" | "session_version"> | { error: string }> => {
@@ -83,6 +96,51 @@ export const createAdmin = async ({ password, ...person }: NewAdmin): Promise<Pi
     throw saved.error;
   }
   return saved.data;
+};
+
+const readDetails = (form: FormData) => ({ name: text(form, "name"), email: text(form, "email"), phone: text(form, "phone"), address: text(form, "address") });
+
+/** Adds the person that the form in UserForms.tsx describes. */
+export const addAdmin = async (form: FormData, account: Pick<NewAdmin, "password" | "role_id">) => {
+  const [details, upload] = [readDetails(form), await readPhoto(form)];
+  if (!details.name || !details.email) return { error: "Fill in the name and email." };
+  if (upload && "error" in upload) return upload;
+
+  const photo = upload ? await savePhoto(upload) : "";
+  const admin = await createAdmin({ ...details, photo, ...account, must_change_password: true });
+  if ("error" in admin) await removePhoto(photo);
+  return admin;
+};
+
+/** Saves what that form changed about a person. Gives a message when it could not. */
+export const updateAdmin = async (admin: Admin, form: FormData, role_id = admin.role.id): Promise<{ error: string } | undefined> => {
+  const [details, upload] = [readDetails(form), await readPhoto(form)];
+  if (!details.name || !details.email) return { error: "Fill in the name and email." };
+  if (upload && "error" in upload) return upload;
+
+  const photo = upload ? await savePhoto(upload) : admin.photo;
+  const save = (values: object) => db().from("admins").update(values).eq("id", admin.id);
+  const undo = async () => {
+    if (upload) await removePhoto(photo);
+  };
+  const { error } = await save({ ...details, photo, role_id });
+  if (error) {
+    await undo();
+    if (error.code === "23505") return { error: "Someone else already uses this email." };
+    throw error;
+  }
+  if (details.email !== admin.email) {
+    // Supabase Auth keeps the email for logging in. If it refuses the new one, everything goes back to how it was.
+    const { error } = await db().auth.admin.updateUserById(admin.id, { email: details.email, email_confirm: true });
+    if (error) {
+      const { name, email, phone, address } = admin;
+      await save({ name, email, phone, address, photo: admin.photo, role_id: admin.role.id }).throwOnError();
+      await undo();
+      // For an email that is taken, Supabase answers with a server error that does not say so.
+      return { error: error.status && error.status < 500 ? error.message : "The login service did not accept this email. Another account may already use it." };
+    }
+  }
+  if (upload) await removePhoto(admin.photo);
 };
 
 export const setPassword = async (id: string, password: string) => {

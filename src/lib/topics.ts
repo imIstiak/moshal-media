@@ -4,7 +4,8 @@ import { isForeign, outletOf } from "../data/sources.ts";
 
 // Finds what the news is about: names that several outlets put in their headlines on the same day.
 
-export type Scope = "bangladesh" | "world";
+export const scopes = ["bangladesh", "world"] as const;
+export type Scope = (typeof scopes)[number];
 export type Headline = { id: number; title: string; url: string; section: string; locale: Locale; shown_at: string };
 type Words = Record<`words_${Locale}`, string[]>;
 

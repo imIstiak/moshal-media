@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Fragment, Suspense } from "react";
 import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
 import { Badge, buttonLooks, buttonShape, field, fieldLabel, Table, time } from "@/components/shared/AdminUi";
-import { EditDialog } from "@/components/shared/AdminDialog";
+import { EditDialog, ViewButton } from "@/components/shared/AdminDialog";
 import { dictionary, locales, type Locale } from "@/data/dictionary";
 import { outletOf, sourceOf } from "@/data/sources";
 import { requireAdmin } from "@/lib/admins";
@@ -18,6 +18,9 @@ import { addPortal, fetchNow, removePortals, saveOutlet, switchPhotos, switchPor
 export const metadata: Metadata = { title: "News portals" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
 export const instant = false;
+
+// A row names this many categories. The modal has them all.
+const CATEGORIES = 3;
 
 export default async function PortalsPage({ searchParams }: PageProps<"/admin/portals">) {
   const [{ role }, { add, address, edit }] = await Promise.all([requireAdmin(), searchParams]);
@@ -79,10 +82,12 @@ export default async function PortalsPage({ searchParams }: PageProps<"/admin/po
         {outlets.map((outlet) => {
           const { key, name, locale, feeds } = outlet;
           const active = feeds.filter((feed) => feed.active);
-          const broken = active.filter(({ error }) => error);
+          const isBroken = active.some(({ error }) => error);
+          // The ones that are on come first.
+          const sections = [...new Set([...active, ...feeds].map(({ section }) => section))];
           const checked = feeds.flatMap(({ checked_at }) => checked_at ?? []).toSorted().at(-1);
           return (
-            <tr key={key} className="hover:bg-black/2">
+            <tr key={key} className="hover:bg-amber-50">
               <td>
                 <div className="flex items-center gap-4">
                   <Logo name={outlet.name} feeds={outlet.feeds} />
@@ -95,21 +100,17 @@ export default async function PortalsPage({ searchParams }: PageProps<"/admin/po
                 </div>
               </td>
               <td className="min-w-36">
-                {[...new Set(feeds.map(({ section }) => section))].map((section, i) => (
+                {sections.slice(0, CATEGORIES).map((section, i) => (
                   <Fragment key={section}>
                     {i > 0 && ", "}
-                    {active.some((feed) => feed.section === section) ? nameOf(section) : <s className="text-black/40">{nameOf(section)}</s>}
+                    {active.some((feed) => feed.section === section) ? nameOf(section) : <s className="text-muted">{nameOf(section)}</s>}
                   </Fragment>
                 ))}
+                {sections.length > CATEGORIES && <span className="block text-muted">+{sections.length - CATEGORIES} more</span>}
               </td>
               <td>
                 <span className="mb-1 block whitespace-nowrap">{checked ? time(checked) : "Never"}</span>
-                <Badge tone={!active.length ? "off" : broken.length ? "bad" : "good"}>{!active.length ? "Off" : broken.length ? "Problem" : "On"}</Badge>
-                {broken.map(({ id, section, error }) => (
-                  <span key={id} className="mt-1 block max-w-56 text-xs text-red-900">
-                    {nameOf(section)}: {error}
-                  </span>
-                ))}
+                <Badge tone={!active.length ? "off" : isBroken ? "bad" : "good"}>{!active.length ? "Off" : isBroken ? "Problem" : "On"}</Badge>
               </td>
               <td>
                 <Permit
@@ -132,6 +133,20 @@ export default async function PortalsPage({ searchParams }: PageProps<"/admin/po
                 />
               </td>
               <td>
+                {!isEditor && (
+                  <span className="flex justify-end">
+                    <ViewButton
+                      name={name}
+                      rows={feeds.map(({ feed, section, active, error }) => [
+                        nameOf(section),
+                        <>
+                          {feed} {!active && <Badge tone="off">Off</Badge>}
+                          {active && <Problem error={error} />}
+                        </>,
+                      ])}
+                    />
+                  </span>
+                )}
                 {isEditor && (
                   // "contents" puts the answer of a form under all three controls, not in the width of one.
                   <span className="ml-auto flex w-50 flex-wrap justify-end gap-2">
@@ -140,7 +155,7 @@ export default async function PortalsPage({ searchParams }: PageProps<"/admin/po
                       <input type="hidden" name="active" value={String(!active.length)} />
                       <ActionSwitch on={active.length > 0} aria-label={name} />
                     </ActionForm>
-                    <Link href={`/admin/portals?edit=${encodeURIComponent(key)}`} scroll={false} aria-label={`Edit ${name}`} className="border border-black/20 bg-white px-3 py-1.5 transition-colors hover:bg-black/5">
+                    <Link href={`/admin/portals?edit=${encodeURIComponent(key)}`} scroll={false} aria-label={`Edit ${name}`} className="border border-amber-300 bg-white px-3 py-1.5 transition-colors hover:bg-amber-100">
                       Edit
                     </Link>
                     <ActionForm action={removePortals} className="contents">
@@ -212,13 +227,16 @@ const Logo = ({ name, feeds }: Pick<Outlet, "name" | "feeds">) => {
   );
 };
 
+/** Why the last check of a feed failed. */
+const Problem = ({ error }: Pick<Portal, "error">) => error && <p className="col-span-full text-xs text-red-900">{error}</p>;
+
 /** The fields belong to the form at the end by its id, because every switch and every "Delete" is a form of its own. */
 const EditOutlet = ({ outlet: { name, locale, feeds }, categories }: { outlet: Outlet; categories: Categories }) => (
   <EditDialog title={`Edit ${name}`} back="/admin/portals">
     <NameFields form="edit-outlet" name={name} locale={locale} />
     <h3 className="mt-6 text-sm font-medium">Categories and their news feeds</h3>
-    <ul className="mt-1 divide-y divide-black/10 border-y border-black/10">
-      {feeds.map(({ id, feed, section, active }) => {
+    <ul className="mt-1 divide-y divide-amber-200 border-y border-amber-200">
+      {feeds.map(({ id, feed, section, active, error }) => {
         const category = categories.find(({ slug }) => slug === section)?.name;
         return (
           <li key={id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 py-2.5 sm:grid-cols-[10rem_1fr_auto_auto]">
@@ -235,6 +253,7 @@ const EditOutlet = ({ outlet: { name, locale, feeds }, categories }: { outlet: O
                 Delete
               </ActionButton>
             </ActionForm>
+            {active && <Problem error={error} />}
           </li>
         );
       })}
@@ -293,7 +312,7 @@ const Found = async ({ address, categories }: { address: string; categories: Cat
   const locale = /[ঀ-৿]/.test(stories[0].title) ? "bn" : "en";
 
   return (
-    <ActionForm action={addPortal} className="mt-6 border-t border-black/10 pt-5 text-sm">
+    <ActionForm action={addPortal} className="mt-6 border-t border-amber-200 pt-5 text-sm">
       <p>
         Found {stories.length} recent headlines at <span className="break-all">{feed}</span>
       </p>

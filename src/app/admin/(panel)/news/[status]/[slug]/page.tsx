@@ -56,7 +56,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/news/[st
           )}
         </ActionForm>
       </div>
-      <div className="border border-black/10 bg-white px-4 sm:px-8">
+      <div className="border border-amber-200 bg-white px-4 sm:px-8">
         <StoryView locale={story.portal.locale} story={story} category={<p className="label text-muted">{categories.find(({ slug }) => slug === story.section)?.name}</p>} />
       </div>
     </>

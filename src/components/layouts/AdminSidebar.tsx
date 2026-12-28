@@ -36,7 +36,7 @@ const groups: { name?: string; links: AdminLink[] }[] = [
         links: [
             { href: "/admin/users", name: "Users", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 20a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 6", permission: "users" },
             { href: "/admin/roles", name: "Roles and permissions", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4", permission: "users" },
-            { href: "/admin/settings", name: "Settings", icon: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", permission: "settings" },
+            { href: "/admin/settings", name: "Settings", icon: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" },
         ],
     },
 ];
@@ -54,7 +54,7 @@ export const getTrail = (path: string): { name: string; href?: string }[] => {
     if (path === start.href) return [start];
     const group = groups.find(({ links }) => links.some(({ href }) => isCurrent(href, path)));
     const page = group?.links.find(({ href }) => isCurrent(href, path));
-    if (!page) return [start, { name: "My account" }];
+    if (!page) return [start];
     const step = below.find(([address]) => address.test(path));
     return [start, ...(group?.name ? [{ name: group.name }] : []), page, ...(step ? [{ name: step[1] }] : [])];
 };
@@ -69,13 +69,13 @@ export const AdminSidebar = ({ role }: { role: Role }) => {
         <aside
             id={MENU_ID}
             popover="auto"
-            className="fixed inset-y-0 right-auto left-0 h-dvh w-64 shrink-0 flex-col overflow-y-auto border-0 bg-night p-4 paper text-background [--from:-100%_0] [--ring:var(--brand)] backdrop:bg-black/50 open:flex max-lg:slide-in lg:sticky lg:top-0 lg:flex"
+            className="fixed inset-y-0 right-auto left-0 h-dvh w-64 shrink-0 flex-col overflow-y-auto border-0 border-r border-brand bg-amber-100 p-4 paper text-ink [--from:-100%_0] backdrop:bg-muted/50 open:flex max-lg:slide-in lg:sticky lg:top-0 lg:flex"
         >
             <Link href="/admin" className="flex items-center gap-3 px-2 pt-1 pb-5">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a tiny file that needs no resizing */}
                 <img src="/brand/torch.png" alt="" className="h-9 w-auto" />
                 <span className="font-display text-2xl font-bold">MOŞAAL</span>
-                <span className="mt-1.5 text-xs text-background/60">Admin</span>
+                <span className="mt-1.5 text-xs text-muted">Admin</span>
             </Link>
             <nav aria-label="Admin" className="relative isolate space-y-5">
                 {groups.map(({ name, links }) => {
@@ -83,7 +83,7 @@ export const AdminSidebar = ({ role }: { role: Role }) => {
                     return (
                         allowed.length > 0 && (
                             <div key={name ?? ""}>
-                                {name && <h2 className="px-3 pb-1.5 text-xs font-medium text-background/60">{name}</h2>}
+                                {name && <h2 className="px-3 pb-1.5 text-xs font-medium text-muted">{name}</h2>}
                                 <ul className="space-y-0.5">
                                     {allowed.map(({ href, name, icon }) => (
                                         <li key={href}>
@@ -91,7 +91,7 @@ export const AdminSidebar = ({ role }: { role: Role }) => {
                                                 href={href}
                                                 aria-current={isCurrent(href, path) ? "page" : undefined}
                                                 onClick={() => document.getElementById(MENU_ID)?.hidePopover()}
-                                                className="open-page flex items-center gap-3 px-3 py-2 text-sm transition-colors not-aria-[current=page]:hover:bg-white/10 aria-[current=page]:font-semibold aria-[current=page]:text-black"
+                                                className="open-page flex items-center gap-3 px-3 py-2 text-sm transition-colors not-aria-[current=page]:hover:bg-amber-200 aria-[current=page]:font-semibold aria-[current=page]:text-black"
                                             >
                                                 <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                                     <path d={icon} />

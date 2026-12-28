@@ -33,7 +33,7 @@ export default async function CategoriesPage() {
         {categories.map((category, i) => {
           const { slug, name_en, name_bn, visible } = category;
           return (
-            <tr key={slug} className="hover:bg-black/2">
+            <tr key={slug} className="hover:bg-amber-50">
               <td className="font-medium">{name_en}</td>
               <td lang="bn">{name_bn}</td>
               <td className="text-muted">/category/{slug}</td>

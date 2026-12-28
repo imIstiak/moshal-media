@@ -31,7 +31,7 @@ export const SelectionBar = ({ children, side }: SelectionBarProps) => {
   });
 
   return (
-    <div className="top-16 z-[5] flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border border-b-0 border-black/10 bg-white px-4 py-2.5 text-sm sm:sticky">
+    <div className="top-16 z-[5] flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border border-b-0 border-amber-200 bg-white px-4 py-2.5 text-sm sm:sticky">
       <label className="flex min-w-28 cursor-pointer items-center gap-3 font-medium">
         <input
           ref={all}
@@ -45,7 +45,7 @@ export const SelectionBar = ({ children, side }: SelectionBarProps) => {
         />
         {count ? `${count} selected` : "Select all"}
       </label>
-      <fieldset disabled={!count} aria-label="Change the selected news" className="flex flex-wrap gap-2 border-black/15 transition-opacity duration-300 disabled:opacity-40 max-sm:order-last max-sm:w-full sm:border-l sm:pl-4">
+      <fieldset disabled={!count} aria-label="Change the selected news" className="flex flex-wrap gap-2 border-amber-200 transition-opacity duration-300 disabled:opacity-40 max-sm:order-last max-sm:w-full sm:border-l sm:pl-4">
         {children}
       </fieldset>
       <span className="ml-auto whitespace-nowrap text-muted">{side}</span>

@@ -9,6 +9,8 @@
   /* Yellow is unreadable as text on cream, so it is only a fill there. It can be text on `night`. */
   --brand: #ffc800;
   --night: #1b1a14;
+  /* Dark amber, for lines and marks of /admin. */
+  --bronze: #b87a00;
   --muted: #6a6861;
   /* Focus ring; dark sections switch it to `brand`. */
   --ring: var(--foreground);
@@ -20,6 +22,7 @@
   --color-ink: var(--ink);
   --color-brand: var(--brand);
   --color-night: var(--night);
+  --color-bronze: var(--bronze);
   --color-muted: var(--muted);
   --font-display: var(--font-playfair), serif;
   --font-serif: var(--font-source), serif;
@@ -143,7 +146,7 @@
 
 /* A round checkbox: outlined, and filled once it is selected. */
 @utility tick-box {
-  @apply size-4.5 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-black/40 bg-white bg-center bg-no-repeat ring-offset-2 outline-hidden! transition duration-300 hover:border-black focus-visible:ring-2 focus-visible:ring-black disabled:cursor-default disabled:opacity-40;
+  @apply size-4.5 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-bronze bg-white bg-center bg-no-repeat ring-offset-2 outline-hidden! transition duration-300 hover:border-black focus-visible:ring-2 focus-visible:ring-black disabled:cursor-default disabled:opacity-40;
 
   &:checked {
     border-color: #000;

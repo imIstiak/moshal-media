@@ -37,7 +37,7 @@ export default async function RolesPage() {
           {roles.map((role) => {
             const names = people.filter(({ role_id }) => role_id === role.id).map(({ name }) => name);
             return (
-              <tr key={role.id} className="hover:bg-black/2">
+              <tr key={role.id} className="hover:bg-amber-50">
                 <td className="min-w-40 font-medium">{role.name}</td>
                 <td className="min-w-40">{names.join(", ") || <span className="text-muted">Nobody</span>}</td>
                 <td className="min-w-56">
@@ -71,7 +71,7 @@ export default async function RolesPage() {
       <Section title="Permissions">
         <Table head={["Permission", ...roles.map(({ name }) => name)]}>
           {all.map((permission) => (
-            <tr key={permission} className="hover:bg-black/2">
+            <tr key={permission} className="hover:bg-amber-50">
               {/* Stays in view on phones, where the roles scroll sideways. */}
               <td className="max-w-80 min-w-44 max-lg:sticky max-lg:left-0 max-lg:z-1 max-lg:bg-white">
                 <span className="font-medium">{permissions[permission].name}</span>

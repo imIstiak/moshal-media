@@ -70,7 +70,7 @@ The dashboard is at `/admin`:
 | Articles, Authors            | Write articles in English, Bangla or both, with a photo                                                                             |
 | Categories                   | Add, rename, reorder and delete categories                                                                                          |
 | Users, Roles and permissions | Decide who may log in, and what they may change                                                                                     |
-| Settings                     | Turn automatic publishing on or off                                                                                                 |
+| Settings                     | Change your own profile and password, turn on or off what runs automatically, add and edit admins                                   |
 
 **The home page fills itself.** Each block shows its pinned news first. If automatic filling is on, news on hot topics takes the free places first, and then the newest news. Stories with a photo go first, and no story appears twice. A fetched story without a photo shows its topic in large letters instead. An article of your own takes a free place in the blocks below the headlines for its first three days. After that, or at the top of the page, it only shows when you pin it. The example articles never show by themselves once there is fetched news.
 
@@ -107,7 +107,7 @@ If a portal stops working, the News portals page shows the reason. Some sites re
 
 **On the live site**, with Supabase and Vercel:
 
-1. Create a new project on [supabase.com](https://supabase.com), in the region Mumbai. The site's server runs there too, see `vercel.json`. In its SQL Editor, run the files in `supabase/migrations/`, in order. Run new files there later too, before you deploy.
+1. Create a new project on [supabase.com](https://supabase.com), in the region Mumbai. The site's server runs there too, see `vercel.json`. In its SQL Editor, run the files in `supabase/migrations/`, in order. Later, run each new file with `npm run db:live`, before you deploy.
 2. In the Vercel project, add the four variables from `.env.example`, with the address and secret key of that project. Then deploy. The first time, this also adds the news, portals, hot topics, home page and settings from `supabase/seed.json`. If the Supabase address changes later, deploy again, or uploaded photos won't show.
 3. In Supabase's SQL Editor, tell the timer where the site is. Use the final address, without a slash at the end:
 

@@ -1,4 +1,4 @@
-/** What a role can allow. Everyone who can log in may look at everything but users, roles and settings. */
+/** What a role can allow. Everyone who can log in may look at everything but users, roles and the settings of the site. */
 export const permissions = {
   news: { name: "News", text: "Publish, unpublish and archive fetched news" },
   articles: { name: "Articles", text: "Write articles and manage authors" },
