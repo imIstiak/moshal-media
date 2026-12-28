@@ -3,6 +3,7 @@
 import { Toast } from "@/components/shared/Toast";
 import { TorchMark } from "@/components/shared/TorchMark";
 import { dictionary, type Locale } from "@/data/dictionary";
+import type { Category } from "@/lib/content";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -36,13 +37,13 @@ const socials = [
     },
 ] as const;
 
-export const Footer = ({ locale }: { locale: Locale }) => {
+export const Footer = ({ locale, categories }: { locale: Locale; categories: Category[] }) => {
     const t = dictionary[locale];
     const [message, setMessage] = useState<string | null>(null);
     const closeToast = useCallback(() => setMessage(null), []);
 
-    const links = (base: string, names: Record<string, string>) =>
-        Object.entries(names).map(([slug, name]) => (
+    const links = (base: string, names: string[][]) =>
+        names.map(([slug, name]) => (
             <li key={slug}>
                 <Link href={`${base}/${slug}`} className="transition-colors hover:text-brand">
                     {name}
@@ -64,11 +65,11 @@ export const Footer = ({ locale }: { locale: Locale }) => {
                 <div className="grid border-b *:border-background/40 md:grid-cols-2">
                     <div className="py-8 max-md:border-b md:border-r md:pr-8">
                         <h3 className="label text-muted">{t.sectionsLabel}</h3>
-                        <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">{links("/category", t.sections)}</ul>
+                        <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">{links("/category", categories.map(({ slug, name }) => [slug, name]))}</ul>
                     </div>
                     <div className="py-8 md:pl-8">
                         <h3 className="label text-muted">{t.siteName}</h3>
-                        <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">{links("", t.pages)}</ul>
+                        <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">{links("", Object.entries(t.pages))}</ul>
                         <ul className="mt-8 flex gap-2.5">
                             {socials.map(({ name, href, icon }) => (
                                 <li key={name}>
@@ -107,7 +108,7 @@ export const Footer = ({ locale }: { locale: Locale }) => {
                             autoComplete="email"
                             aria-label={t.footer.email}
                             placeholder="you@example.com"
-                            className="border border-background/60 px-3 py-2.5 placeholder:text-muted"
+                            className="input-box px-3 py-2.5 placeholder:text-muted"
                         />
                         <button type="submit" className="label cursor-pointer bg-background py-3.5 text-foreground transition-colors hover:bg-brand">
                             {t.footer.subscribe}

@@ -126,6 +126,179 @@
   }
 }
 
+/* Every box to type or choose in: no border, a light ring, and a strong one while it is used. */
+@utility input-box {
+  @apply outline-hidden! ring-1 ring-current/20 transition duration-300 focus:ring-2 focus:ring-current;
+
+  /* The browser's own arrow sticks to the edge. */
+  &:is(select) {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M4 6.5l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    background-repeat: no-repeat;
+  }
+}
+
+/* A round checkbox: outlined, and filled once it is selected. */
+@utility tick-box {
+  @apply size-4.5 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-black/40 bg-white bg-center bg-no-repeat ring-offset-2 outline-hidden! transition duration-300 hover:border-black focus-visible:ring-2 focus-visible:ring-black disabled:cursor-default disabled:opacity-40;
+
+  &:checked {
+    border-color: #000;
+    background-color: var(--brand);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M4 8.3l2.7 2.7L12 5.5'/%3E%3C/svg%3E");
+  }
+
+  /* With forced colours the fill would be invisible, so those get the browser's own checkbox. */
+  @media (forced-colors: active) {
+    appearance: auto;
+  }
+}
+
+/* For /admin: something new fades in while it moves up a little. */
+@utility rise {
+  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* The children rise one after the other. Browsers without sibling-index() show them together. */
+@utility rise-each {
+  & > * {
+    @apply rise;
+    animation-delay: calc((min(sibling-index(), 10) - 1) * 35ms);
+  }
+}
+
+/* The yellow marker in the menu lies behind the link of the open page, and slides when another one opens. */
+@utility open-page {
+  &[aria-current="page"] {
+    anchor-name: --open-page;
+
+    /* Browsers that cannot tie the marker to a link color the link itself. */
+    @supports not (anchor-name: --open-page) {
+      background: var(--brand);
+    }
+  }
+}
+
+@utility open-page-marker {
+  position: absolute;
+  z-index: -1;
+  position-anchor: --open-page;
+  top: anchor(top);
+  right: anchor(right);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  background: var(--brand);
+  transition:
+    top 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    bottom 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The bars of a chart grow from their baseline. */
+@utility grow-up {
+  transform-origin: bottom;
+  animation: grow-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    scale: 1 0;
+  }
+}
+
+@utility grow-right {
+  transform-origin: left;
+  animation: grow-right 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes grow-right {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* A dot that runs along its line twice and is gone again. */
+@utility travel {
+  opacity: 0;
+  animation: travel 1.8s ease-in-out 0.5s 2;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes travel {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 0.5rem);
+    opacity: 1;
+  }
+}
+
+/* A popover or modal that comes in from --from while it fades, and leaves the same way. */
+@utility slide-in {
+  &,
+  &::backdrop {
+    transition:
+      opacity 0.25s ease-out,
+      translate 0.25s ease-out,
+      overlay 0.25s allow-discrete,
+      display 0.25s allow-discrete;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &:not(:popover-open, :modal) {
+    opacity: 0;
+    translate: var(--from);
+  }
+
+  &:not(:popover-open, :modal)::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    &:is(:popover-open, :modal) {
+      opacity: 0;
+      translate: var(--from);
+    }
+
+    &:is(:popover-open, :modal)::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
 @utility btn {
   display: inline-block;
   cursor: pointer;

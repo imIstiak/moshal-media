@@ -2,18 +2,20 @@
 
 import { Modal } from "@/components/shared/Modal";
 import { dictionary, type Locale } from "@/data/dictionary";
+import type { Category } from "@/lib/content";
 import { motion, stagger } from "motion/react";
 import Link from "next/link";
 
 type SideMenuProps = {
     locale: Locale;
+    categories: Category[];
     open: boolean;
     onClose: () => void;
 };
 
 const item = { closed: { opacity: 0, y: 10 }, open: { opacity: 1, y: 0 } };
 
-export const SideMenu = ({ locale, open, onClose }: SideMenuProps) => {
+export const SideMenu = ({ locale, categories, open, onClose }: SideMenuProps) => {
     const t = dictionary[locale];
 
     const link = (path: string, name: string, className: string) => (
@@ -34,7 +36,7 @@ export const SideMenu = ({ locale, open, onClose }: SideMenuProps) => {
             >
                 <nav aria-label={t.menu}>
                     <ul className="py-4">
-                        {Object.entries(t.sections).map(([slug, name]) => link(`/category/${slug}`, name, "headline text-2xl"))}
+                        {categories.map(({ slug, name }) => link(`/category/${slug}`, name, "headline text-2xl"))}
                     </ul>
                     <ul className="border-t pt-4">
                         {link("", t.home, "label")}

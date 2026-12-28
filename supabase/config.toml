@@ -1,4 +1,4 @@
-# Local database for development: `supabase start`. Only what the site uses is switched on, plus [auth], without which `supabase status` hides the secret key.
+# Local database for development: `supabase start`. Only what the site uses is switched on.
 project_id = "moshal"
 
 [api]
@@ -16,8 +16,9 @@ enabled = false
 [local_smtp]
 enabled = false
 
-[storage]
-enabled = false
+[auth]
+# Accounts are made in /admin only.
+enable_signup = false
 
 [realtime]
 enabled = false

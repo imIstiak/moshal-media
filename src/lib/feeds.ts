@@ -4,13 +4,16 @@ import { BlockList } from "node:net";
 
 /** Reads news feeds from the open internet. Everything that comes in here is untrusted. */
 
-export type FeedStory = { title: string; url: string; publishedAt: string };
+/** `body` is only there when the feed has more than the summary. Both are plain text with an empty line between paragraphs. */
+export type FeedStory = { title: string; url: string; publishedAt: string; summary: string; body: string };
 
 const AGENT = "NewsFeedReader";
 const TIMEOUT = 10_000;
 const MAX_BYTES = 5_000_000;
 const MAX_REDIRECTS = 5;
 const NEWEST = 50;
+const MAX_SUMMARY = 500;
+const MAX_BODY = 30_000;
 const MAX_AGE = 3 * 24 * 60 * 60 * 1000;
 
 // Addresses inside a private network, which a feed address must never reach.
@@ -126,16 +129,54 @@ const text = (value: unknown): string =>
     ? Object.entries(value).map(([name, inner]) => (name.startsWith("@") ? "" : text(inner))).join(" ")
     : String(value ?? "");
 
+const entities: Record<string, string> = { quot: '"', apos: "'", amp: "&", nbsp: " ", lt: "<", gt: ">", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…", zwj: "\u200d", zwnj: "\u200c", lrm: "", rlm: "" };
+
+const decode = (html: string) =>
+  html
+    .replace(/&#(x[\da-f]+|\d+);/gi, (_, code: string) => String.fromCodePoint(Math.min(Number(code.replace(/^x/i, "0x")), 0x10ffff)))
+    .replace(/&([a-z]+);/g, (whole, name: string) => entities[name] ?? whole);
+
+// Some feeds encode their text two or three times. The parser has undone the first.
+const withoutTags = (html: string) => decode(decode(html.replace(/<[^>]+>/g, "")));
+
 const cleanTitle = (value: unknown) =>
-  text(value)
-    .slice(0, 2000)
-    .replace(/<[^>]+>/g, "")
-    // Some feeds encode their text twice.
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Math.min(Number(code), 0x10ffff)))
-    .replace(/&(quot|apos|amp|nbsp);/g, (_, name: "quot" | "apos" | "amp" | "nbsp") => ({ quot: '"', apos: "'", amp: "&", nbsp: " " })[name])
+  withoutTags(text(value).slice(0, 2000))
     .replace(/\s+/g, " ")
     .trim()
+    // The national agency sometimes leaves its number in: "BSS–83 Ministers meet", "বাসস দেশ-৮০ : ".
+    .replace(/^(BSS|বাসস)( \S{1,20}?)? ?[-–] ?\d+ ?:? ?(?=\S)/, "")
+    .replace(/^বাসস( \S{1,20}?)? ?[-–] ?[০-৯]+ ?:? ?(?=\S)/, "")
     .slice(0, 300);
+
+/** Turns the HTML of a feed into plain paragraphs. Photos stay behind: they are not ours. */
+const toPlain = (value: unknown) =>
+  withoutTags(
+    text(value)
+      .slice(0, MAX_BODY * 4)
+      .replace(/<(head|style|script|figure|footer|iframe)\b[\s\S]*?<\/\1>/gi, "")
+      // Outside of tags, a line break in HTML is only a space.
+      .replace(/\s+/g, " ")
+      .replace(/<(br|\/?(p|div|li|ul|ol|h\d|blockquote|tr))\b[^>]*>/gi, "\n"),
+  )
+    // How the national agency opens its reports: "ZCZC BSS-82 … DHAKA, Dec 28, 2026 (BSS) – ".
+    .replace(/^\s*(ZCZC[\s\S]{0,600}?)?[A-Z][A-Za-z ,.'’-]{1,60}, [A-Z][a-z]{2,8}\.? \d{1,2}, 20\d\d\s*(\([^)]{1,30}\))?\s*[-–—:]+/, "")
+    .replace(/^[^()]{1,60}\((বাসস|BSS)[^)]{0,20}\)\s*[-–—:]+/, "")
+    .replace(/^[\s–—-]+/, "")
+    // The links to the rest that some feeds put at the end.
+    .replace(/(Continue reading\.*|Read more\.*|বিস্তারিত|The post .{1,300} appeared first on .{1,100}\.?)\s*$/i, "")
+    .replace(/[,\s]*\.{3}\s*$/, "…")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, MAX_BODY);
+
+/** Cuts a long text after its last whole sentence that fits. */
+const toSummary = (plain: string) => {
+  if (plain.length <= MAX_SUMMARY) return plain;
+  const start = plain.slice(0, MAX_SUMMARY);
+  return /^[\s\S]*[.!?।](?=\s)/.exec(start)?.[0] ?? `${start.replace(/\s+\S*$/, "")}…`;
+};
 
 const toDate = (value: unknown) => {
   // "28 Dec 26" is not understood, "28 Dec 2026" is.
@@ -172,23 +213,30 @@ export const parseFeed = (xml: string, base: string): { name: string; stories: F
       title: item.title,
       link: list(item.link)[0] ?? item.guid,
       date: item.pubDate ?? item["dc:date"],
+      short: item.description,
+      long: item["content:encoded"],
     })),
     ...list(root.feed?.entry).map((entry) => ({
       title: entry.title,
       link: (list(entry.link).find((link) => (link["@rel"] ?? "alternate") === "alternate") ?? {})["@href"],
       date: entry.published ?? entry.updated,
+      short: entry.summary,
+      long: entry.content,
     })),
     ...list(root.urlset?.url)
       .filter((entry) => entry["news:news"])
       .map((entry) => {
         const news = entry["news:news"] as Node;
-        return { title: news["news:title"], link: entry.loc, date: news["news:publication_date"] };
+        return { title: news["news:title"], link: entry.loc, date: news["news:publication_date"], short: "", long: "" };
       }),
   ];
   if (!channel && !root.feed && !raw.length) return null;
 
-  const stories = raw.flatMap(({ title, link, date }) => {
-    const story = { title: cleanTitle(title), url: toLink(link, base), publishedAt: toDate(date) };
+  const stories = raw.flatMap(({ title, link, date, short, long }) => {
+    const texts = [toPlain(short), toPlain(long)];
+    const summary = toSummary(texts[0] || texts[1]);
+    const body = texts[0].length > texts[1].length ? texts[0] : texts[1];
+    const story = { title: cleanTitle(title), url: toLink(link, base), publishedAt: toDate(date), summary, body: body.length > MAX_SUMMARY ? body : "" };
     // Without a date we could be passing off an old story as news.
     return story.title && story.url && story.publishedAt ? [story as FeedStory] : [];
   });

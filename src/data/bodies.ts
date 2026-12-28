@@ -1,7 +1,6 @@
 import type { Locale } from "@/data/dictionary";
 
-// Placeholder article text, by article slug. Replace before launch.
-// Kept apart from articles.ts because that file is sent to the browser for search, and this one is not.
+// Placeholder article text, by article slug.
 export const bodies: Record<string, Record<Locale, string[]>> = {
   "the-quiet-season-that-feeds-a-nation": {
     en: [

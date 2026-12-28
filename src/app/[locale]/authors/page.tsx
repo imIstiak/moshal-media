@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getArticles, getAuthors } from "@/data/articles";
 import { dictionary, hasLocale } from "@/data/dictionary";
+import { getArticles, getAuthors } from "@/lib/content";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/authors">): Promise<Metadata> {
   const { locale } = await params;
@@ -13,7 +13,7 @@ export default async function AuthorsPage({ params }: PageProps<"/[locale]/autho
   const { locale } = await params;
   if (!hasLocale(locale)) notFound();
   const t = dictionary[locale].authorsPage;
-  const articles = getArticles(locale);
+  const [articles, authors] = await Promise.all([getArticles(locale), getAuthors(locale)]);
 
   return (
     <div className="wrap pb-14">
@@ -22,7 +22,7 @@ export default async function AuthorsPage({ params }: PageProps<"/[locale]/autho
         <p className="teaser mt-3 text-xl lg:text-2xl">{t.text}</p>
       </header>
       <ul className="grid md:grid-cols-2 md:gap-x-10">
-        {getAuthors(locale).map(({ slug, name, bio }) => (
+        {authors.map(({ slug, name, bio }) => (
           <li key={slug} id={slug} className="flex scroll-mt-14 items-start gap-6 border-b py-10">
             <span
               aria-hidden

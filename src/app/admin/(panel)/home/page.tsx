@@ -1,0 +1,264 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ActionButton, ActionForm } from "@/components/shared/ActionForm";
+import { Badge, Card, field, fieldLabel, statuses, Table } from "@/components/shared/AdminUi";
+import { dictionary, hasLocale, locales } from "@/data/dictionary";
+import { homeBlocks, type BlockKey, type HomeBlock } from "@/data/home";
+import { requireAdmin } from "@/lib/admins";
+import { getArticles, getCategories, getHome, getStories } from "@/lib/content";
+import { db, type Status } from "@/lib/db";
+import { can } from "@/lib/permissions";
+import { changePins, makeAutomatic, pinArticle, saveBlock } from "./actions";
+
+export const metadata: Metadata = { title: "Home page" };
+// Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
+export const instant = false;
+
+type Pinned = {
+  id: number;
+  block: BlockKey;
+  article: { slug: string; title_en: string; title_bn: string; status: Status } | null;
+  story: { id: number; title: string; status: Status; portal: { locale: string } } | null;
+};
+
+export default async function HomeAdminPage({ searchParams }: PageProps<"/admin/home">) {
+  const [{ role }, { language }] = await Promise.all([requireAdmin(), searchParams]);
+  const locale = typeof language === "string" && hasLocale(language) ? language : "en";
+  const [{ data: blocks }, { data: pinned }, home, articles, categories] = await Promise.all([
+    db().from("home_blocks").select().overrideTypes<HomeBlock[], { merge: false }>().throwOnError(),
+    db()
+      .from("home_pins")
+      .select("id, block, article:articles(slug, title_en, title_bn, status), story:stories(id, title, status, portal:portals(locale))")
+      .order("position")
+      .order("id")
+      .overrideTypes<Pinned[], { merge: false }>()
+      .throwOnError(),
+    getHome(locale),
+    getArticles(locale),
+    getCategories("en"),
+  ]);
+
+  const isEditor = can(role, "home");
+  const stories = home.headlines ? await getStories(locale, home.headlines) : [];
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <p className="max-w-2xl text-sm text-muted">
+          Each block shows its pinned news first. Free places fill up by themselves: first with news on hot topics, then with the newest. Pin a story to keep it in place, and unpin it to let the block choose again.
+        </p>
+        {isEditor && (
+          <ActionForm action={makeAutomatic}>
+            <ActionButton question="Unpin everything and let every block fill itself?">Make everything automatic</ActionButton>
+          </ActionForm>
+        )}
+      </div>
+
+      <nav aria-label="Language of the list" className="flex w-fit gap-1 border border-black/10 bg-white p-1 text-sm">
+        {locales.map((other) => (
+          <Link key={other} href={`/admin/home?language=${other}`} aria-current={other === locale ? "page" : undefined} className="px-3 py-1.5 hover:bg-black/5 aria-[current=page]:bg-brand aria-[current=page]:font-medium">
+            {dictionary[other].language} home page
+          </Link>
+        ))}
+      </nav>
+
+      <datalist id={`articles-${locale}`}>
+        {articles.map(({ slug, title }) => (
+          <option key={slug} value={title} />
+        ))}
+      </datalist>
+
+      {(Object.keys(homeBlocks) as BlockKey[]).map((key) => {
+        const block = blocks.find((other) => other.key === key);
+        if (!block) return null;
+        const { name, text, max, hasTitle } = homeBlocks[key];
+        if (key === "topics")
+          return (
+            <Card key={key} title={name} text={text} side={<Badge tone={block.shown ? "good" : "off"}>{block.shown ? "Shown" : "Hidden"}</Badge>}>
+              <div className="grid gap-8 *:min-w-0 lg:grid-cols-[1fr_1.4fr]">
+                <ActionForm action={saveBlock}>
+                  <input type="hidden" name="block" value={key} />
+                  <fieldset disabled={!isEditor} className="space-y-4 text-sm">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" name="shown" defaultChecked={block.shown} className="tick-box" />
+                      Show this block
+                    </label>
+                    <label className={fieldLabel}>
+                      Topics for Bangladesh and for the world
+                      <input type="number" name="count" required min={1} max={max} defaultValue={block.count} className={field} />
+                    </label>
+                    {isEditor && <ActionButton look="primary">Save block</ActionButton>}
+                  </fieldset>
+                </ActionForm>
+                <div className="space-y-4">
+                  <Table head={Object.values(dictionary.en.hotTopics.lists)}>
+                    <tr>
+                      {(["bangladesh", "world", "subjects"] as const).map((scope) => (
+                        <td key={scope} lang={locale} className="w-1/3 font-medium">
+                          {home.hot[scope].map(({ name }) => name).join(", ") || "None"}
+                        </td>
+                      ))}
+                    </tr>
+                  </Table>
+                  <p className="text-sm">
+                    Choose the topics under{" "}
+                    <Link href="/admin/topics" className="underline underline-offset-4">
+                      Hot topics
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </div>
+            </Card>
+          );
+        const blockPins = pinned.filter((pin) => pin.block === key);
+        const items =
+          key === "headlines"
+            ? stories.map(({ id, title }) => ({ key: String(id), title, slug: "", pin: blockPins.find(({ story }) => story?.id === id) }))
+            : home.show(key).items.map(({ slug, title }) => ({ key: slug, title, slug, pin: blockPins.find(({ article }) => article?.slug === slug) }));
+        const unseen = blockPins.filter((pin) => !items.some((item) => item.pin === pin));
+        const seenPins = items.flatMap(({ pin }) => pin ?? []);
+        const state = !block.shown
+          ? ({ name: "Hidden", tone: "off" } as const)
+          : !block.auto || seenPins.length >= block.count
+            ? ({ name: "By hand", tone: "wait" } as const)
+            : ({ name: seenPins.length ? "Pinned and automatic" : "Automatic", tone: "good" } as const);
+
+        return (
+          <Card key={key} title={name} text={text} side={<Badge tone={state.tone}>{state.name}</Badge>}>
+            <div className="grid gap-8 *:min-w-0 lg:grid-cols-[1fr_1.4fr]">
+              <ActionForm action={saveBlock}>
+                <input type="hidden" name="block" value={key} />
+                <fieldset disabled={!isEditor} className="space-y-4 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="shown" defaultChecked={block.shown} className="tick-box" />
+                    Show this block
+                  </label>
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" name="auto" defaultChecked={block.auto} className="mt-px tick-box" />
+                    Fill free places automatically with the newest news
+                  </label>
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" name="hot_first" defaultChecked={block.hot_first} className="mt-px tick-box" />
+                    Take news on hot topics first
+                  </label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className={fieldLabel}>
+                      Number of news
+                      <input type="number" name="count" required min={1} max={max} defaultValue={block.count} className={field} />
+                    </label>
+                    <label className={fieldLabel}>
+                      Automatic news from
+                      <select name="section" defaultValue={block.section ?? ""} className={field}>
+                        <option value="">All categories</option>
+                        {categories.map(({ slug, name }) => (
+                          <option key={slug} value={slug}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {hasTitle &&
+                      (["en", "bn"] as const).map((locale) => (
+                        <label key={locale} className={fieldLabel}>
+                          Title, {dictionary[locale].language}
+                          <input name={`title_${locale}`} lang={locale} maxLength={80} defaultValue={block[`title_${locale}`]} placeholder="Name of the category" className={field} />
+                        </label>
+                      ))}
+                  </div>
+                  {isEditor && <ActionButton look="primary">Save block</ActionButton>}
+                </fieldset>
+              </ActionForm>
+
+              <div className="space-y-4">
+                {items.length > 0 ? (
+                  <ActionForm action={changePins}>
+                    <input type="hidden" name="block" value={key} />
+                    <Table head={["Place", "News", "Chosen", ""]}>
+                      {items.map(({ key, title, pin }, i) => {
+                        const place = pin ? seenPins.indexOf(pin) : -1;
+                        return (
+                          <tr key={key} className="hover:bg-black/2">
+                            <td>{i + 1}</td>
+                            <td lang={locale} className="min-w-48 font-medium">
+                              {title}
+                            </td>
+                            <td>
+                              <Badge tone={pin ? "wait" : "off"}>{pin ? "Pinned" : "Automatic"}</Badge>
+                            </td>
+                            <td className="py-1.5!">
+                              {isEditor && pin && (
+                                <span className="flex justify-end gap-1.5">
+                                  <ActionButton name="do" value={`swap:${pin.id}:${seenPins[place - 1]?.id}`} disabled={place === 0} aria-label={`Move up: ${title}`}>
+                                    ↑
+                                  </ActionButton>
+                                  <ActionButton name="do" value={`swap:${pin.id}:${seenPins[place + 1]?.id}`} disabled={place === seenPins.length - 1} aria-label={`Move down: ${title}`}>
+                                    ↓
+                                  </ActionButton>
+                                  <ActionButton name="do" value={`unpin:${pin.id}`} aria-label={`Unpin: ${title}`}>
+                                    Unpin
+                                  </ActionButton>
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </Table>
+                  </ActionForm>
+                ) : (
+                  <p className="text-sm text-muted">This block shows nothing in {dictionary[locale].language} now, so readers do not see it.</p>
+                )}
+
+                {unseen.length > 0 && (
+                  <ActionForm action={changePins}>
+                    <Table head={[`Pinned, but not shown on the ${dictionary[locale].language} page`, ""]}>
+                      {unseen.map(({ id, article, story }) => {
+                        const title = article ? article.title_en || article.title_bn : story?.title;
+                        const status = (article ?? story)?.status;
+                        return (
+                          <tr key={id} className="hover:bg-black/2">
+                            <td>
+                              {title} {status && status !== "published" && <Badge tone="off">{statuses[status]?.name ?? "Deleted"}</Badge>}
+                            </td>
+                            <td className="py-1.5! text-right">
+                              {isEditor && (
+                                <ActionButton name="do" value={`unpin:${id}`} aria-label={`Unpin: ${title}`}>
+                                  Unpin
+                                </ActionButton>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </Table>
+                  </ActionForm>
+                )}
+
+                {isEditor &&
+                  (key === "headlines" ? (
+                    <p className="text-sm">
+                      To pin a headline, tick it under{" "}
+                      <Link href="/admin/news/published" className="underline underline-offset-4">
+                        Published
+                      </Link>{" "}
+                      and choose “Pin to home page”.
+                    </p>
+                  ) : (
+                    <ActionForm action={pinArticle} clear className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="block" value={key} />
+                      <label className={`min-w-48 flex-1 ${fieldLabel}`}>
+                        Pin an article
+                        <input name={`title_${locale}`} list={`articles-${locale}`} lang={locale} required placeholder="Type a part of its title" className={field} />
+                      </label>
+                      <ActionButton className="py-2!">Pin</ActionButton>
+                    </ActionForm>
+                  ))}
+              </div>
+            </div>
+          </Card>
+        );
+      })}
+    </>
+  );
+}

@@ -57,6 +57,7 @@ export const sources: Record<keyof typeof dictionary.en.sources.groups, Source[]
   ],
   international: [
     source("BBC News Bangla", "বিবিসি নিউজ বাংলা", "https://www.bbc.com/bengali", 104),
+    source("BBC News", "বিবিসি নিউজ", "https://www.bbc.com", 150),
     source("Al Jazeera", "আল জাজিরা", "https://www.aljazeera.com", 222),
     source("Reuters", "রয়টার্স", "https://www.reuters.com", 245),
     source("Associated Press", "অ্যাসোসিয়েটেড প্রেস", "https://apnews.com", 108),
@@ -67,5 +68,24 @@ export const sources: Record<keyof typeof dictionary.en.sources.groups, Source[]
     source("The New York Times", "দ্য নিউইয়র্ক টাইমস", "https://www.nytimes.com", 357),
     source("Bloomberg", "ব্লুমবার্গ", "https://www.bloomberg.com", 297),
     source("France 24", "ফ্রান্স টোয়েন্টিফোর", "https://www.france24.com", 96),
+    source("TRT World", "টিআরটি ওয়ার্ল্ড", "https://www.trtworld.com", 356),
+    source("The Times of India", "দ্য টাইমস অব ইন্ডিয়া", "https://timesofindia.indiatimes.com", 498),
+    source("Times Now", "টাইমস নাউ", "https://www.timesnownews.com", 198),
+    source("WWD", "ডব্লিউডব্লিউডি", "https://wwd.com", 245),
   ],
 };
+
+/** The site a story comes from, without "www.". */
+export const outletOf = (url: string) => new URL(url).hostname.replace(/^www\./, "").replace("bbc.co.uk", "bbc.com");
+
+/** The listed outlet that a story comes from. Sister sites of an outlet may be missing. */
+export const sourceOf = (url: string) => {
+  const outlet = outletOf(url);
+  const found = Object.values(sources)
+    .flat()
+    .filter(({ href }) => outlet === outletOf(href) || outlet.endsWith(`.${outletOf(href)}`));
+  // The BBC is listed twice: "/bengali" is the Bangla one.
+  return found.find(({ href }) => new URL(url).pathname.startsWith(new URL(href).pathname)) ?? found[0];
+};
+
+export const isForeign = (url: string) => sources.international.some((source) => source === sourceOf(url));

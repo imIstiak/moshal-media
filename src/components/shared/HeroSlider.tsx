@@ -140,7 +140,7 @@ export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Art
                 </div>
                 <div className="flex flex-col py-8 md:pl-10">
                     <p className="label border-b pb-4 text-muted">
-                        {t.topStories} · {t.sections[article.section]}
+                        {t.topStories} · {article.sectionName}
                     </p>
                     <p className="pt-4">{t.author(article.author)}</p>
                     <p className="text-muted">

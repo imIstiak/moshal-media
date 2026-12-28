@@ -18,7 +18,7 @@ export const ArticleRow = ({ locale, article }: ArticleProps) => {
             <Image src={article.image} alt={article.alt} width={420} height={280} sizes="210px" className="aspect-square w-full object-cover max-md:row-span-2 max-md:self-start md:aspect-3/2" />
             <div>
                 <Link href={`/category/${article.section}`} className="label relative z-10 text-muted">
-                    <span className="highlight">{t.sections[article.section]}</span>
+                    <span className="highlight">{article.sectionName}</span>
                 </Link>
                 {/* The headline style is inside the link: around it, Chrome would block clicks outside the text. */}
                 <h3>
@@ -52,7 +52,7 @@ export const ArticleFeature = ({ locale, article, children }: ArticleFeatureProp
     return (
         <article className="grid gap-x-10 gap-y-8 py-10 md:grid-cols-2 lg:grid-cols-[90px_9fr_10fr] lg:py-14">
             <div className="max-lg:hidden">
-                <p aria-hidden className="label border-b pb-4 text-xs text-muted">{t.sections[article.section]}</p>
+                <p aria-hidden className="label border-b pb-4 text-xs text-muted">{article.sectionName}</p>
                 <p className="label mt-6 text-xs text-muted [writing-mode:vertical-rl]">{t.date(article.date)}</p>
             </div>
             {/* self-start: a stretched photo would widen its column to keep its shape, and the text would overflow. */}
@@ -62,7 +62,7 @@ export const ArticleFeature = ({ locale, article, children }: ArticleFeatureProp
             <div className="flex flex-col items-start">
                 <p className="label w-full border-b pb-4 text-muted">
                     <Link href={`/category/${article.section}`} className="highlight">
-                        {t.sections[article.section]}
+                        {article.sectionName}
                     </Link>
                 </p>
                 <h2 className="headline mt-6 text-[32px] lg:text-[50px]">

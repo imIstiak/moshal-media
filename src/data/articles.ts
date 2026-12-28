@@ -1,8 +1,8 @@
 import type { Locale, SectionSlug } from "@/data/dictionary";
 
-// Placeholder content: headlines, bylines and dates are invented. Replace before launch.
+// Placeholder content: headlines, bylines and dates are invented. The first owner of /admin gets a copy in the database (see starter.ts).
 
-const authors = {
+export const authors = {
   nadia: {
     en: { name: "Nadia Rahman", bio: "Writes about farming, food and the people behind both." },
     bn: { name: "নাদিয়া রহমান", bio: "কৃষি, খাবার আর এ দুইয়ের পেছনের মানুষদের নিয়ে লেখেন।" },
@@ -21,37 +21,37 @@ const authors = {
   },
 };
 
-export const getAuthors = (locale: Locale) => Object.entries(authors).map(([slug, author]) => ({ slug, ...author[locale] }));
-
-type ArticleText = { title: string; excerpt: string; alt: string };
-
-type ArticleBase = {
+/** An article in one language, as the pages show it. */
+export type Article = {
   slug: string;
-  section: SectionSlug;
+  href: string;
+  section: string;
+  sectionName: string;
   /** ISO date, formatted per language by `dictionary[locale].date`. */
   date: string;
   minutes: number;
   image: string;
-  /** Shown in the home page hero. */
-  featured?: boolean;
+  title: string;
+  excerpt: string;
+  /** Describes the photo. */
+  alt: string;
+  author: string;
+  authorSlug: string;
 };
 
-export type Article = ArticleBase & ArticleText & { author: string; authorSlug: string; href: string };
+type ArticleText = Pick<Article, "title" | "excerpt" | "alt">;
+
+type ExampleArticle = Pick<Article, "slug" | "date" | "minutes" | "image"> & {
+  section: SectionSlug;
+  author: keyof typeof authors;
+  /** Starts as a top story on the home page. */
+  featured?: boolean;
+} & Record<Locale, ArticleText>;
 
 // Kept small: next/image gives up on a source photo that takes over 7 seconds to download.
 export const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=1600&q=60&auto=format`;
 
-/** Every article, in the requested language. */
-export const getArticles = (locale: Locale): Article[] =>
-  data.map(({ en, bn, author, ...article }) => ({
-    ...article,
-    ...{ en, bn }[locale],
-    author: authors[author][locale].name,
-    authorSlug: author,
-    href: `/articles/${article.slug}`,
-  }));
-
-const data: (ArticleBase & Record<Locale, ArticleText> & { author: keyof typeof authors })[] = [
+export const articles: ExampleArticle[] = [
   {
     slug: "the-quiet-season-that-feeds-a-nation",
     section: "bangladesh",

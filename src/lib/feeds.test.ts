@@ -11,7 +11,7 @@ test("reads RSS, newest story first", () => {
   const feed = parseFeed(rss(item("Old", "/old", "Sun, 27 Dec 2026 10:00:00 GMT") + item("New", "/new")), base);
   assert.equal(feed?.name, "Example News");
   assert.deepEqual(feed?.stories.map(({ title }) => title), ["New", "Old"]);
-  assert.deepEqual(feed?.stories[0], { title: "New", url: "https://news.example/new", publishedAt: "2026-12-28T10:00:00.000Z" });
+  assert.deepEqual(feed?.stories[0], { title: "New", url: "https://news.example/new", publishedAt: "2026-12-28T10:00:00.000Z", summary: "", body: "" });
 });
 
 test("reads RDF, Atom and news sitemaps", () => {
@@ -25,6 +25,30 @@ test("cleans headlines", () => {
   assert.equal(first(rss(item("<![CDATA[ <b>Rice</b> &amp; fish ]]>", "/a")))?.title, "Rice & fish");
   assert.equal(first(rss(item('<a href="/a" hreflang="en">Raw HTML</a>', "/a")))?.title, "Raw HTML");
   assert.equal(first(rss(item("Dhaka&amp;#8217;s day", "/a")))?.title, "Dhaka’s day");
+  assert.equal(first(rss(item("BSS–83 Ministers meet", "/a")))?.title, "Ministers meet");
+  assert.equal(first(rss(item("বাসস দেশ-৮০ : বিক্ষোভ", "/a")))?.title, "বিক্ষোভ");
+  assert.equal(first(rss(item("BSS turns 55", "/a")))?.title, "BSS turns 55");
+});
+
+test("reads the summary as plain text, and a longer text only as the body", () => {
+  const story = (inner: string) => first(rss(item("A", "/a").replace("</item>", `${inner}</item>`)));
+  const short = story("<description>&lt;p&gt;One &amp;ldquo;two&amp;rdquo;.&lt;/p&gt;&lt;img src=x onerror=alert(1)&gt;&lt;p&gt;Three.&lt;/p&gt; Continue reading...</description>");
+  assert.deepEqual([short?.summary, short?.body], ["One “two”.\n\nThree.", ""]);
+
+  const paragraph = `<p>${"A whole sentence. ".repeat(20)}</p>`;
+  const long = story(`<content:encoded><![CDATA[<style>p{}</style>${paragraph.repeat(3)}<figure><img><figcaption>Photo</figcaption></figure>]]></content:encoded>`);
+  assert.ok(long!.summary.length <= 500 && long!.summary.endsWith("sentence."));
+  assert.equal(long?.body.split("\n\n").length, 3);
+  assert.doesNotMatch(long!.body, /Photo|[<>]/);
+});
+
+test("leaves out what feeds and agencies put around a text", () => {
+  const summary = (text: string) => first(rss(item("A", "/a").replace("</item>", `<description>${text}</description></item>`)))?.summary;
+  assert.equal(summary("ZCZC BSS-76 NAVY Navy holds seminar DHAKA, Dec 28, 2026 (BSS) &amp;ndash; Bangladesh Navy &amp;amp;quot;today&amp;amp;quot; met."), 'Bangladesh Navy "today" met.');
+  assert.equal(summary("PARIS, France, Dec 28, 2026 (BSS/AFP) - Macron spoke."), "Macron spoke.");
+  assert.equal(summary("ঢাকা, ২৮ ডিসেম্বর, ২০২৬ (বাসস) : তিনি বলেন।"), "তিনি বলেন।");
+  assert.equal(summary("তিনি এ কথা জানান। এতে বলা হয়,... বিস্তারিত"), "তিনি এ কথা জানান। এতে বলা হয়…");
+  assert.equal(summary("In Dhaka, on Dec 28, 2026 - the day it opened - people came."), "In Dhaka, on Dec 28, 2026 - the day it opened - people came.");
 });
 
 test("drops links that could run code, and stories without a date", () => {

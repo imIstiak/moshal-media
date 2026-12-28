@@ -1,13 +1,13 @@
-# MOŞAL logo
+# MOŞAAL logo
 
 The four PNGs in `public/brand` have transparent backgrounds. Use the black lettering and rays on a light surface.
 
-| File | Use | Size in pixels |
-| --- | --- | --- |
-| `moshal-en.png` | English masthead | 2888 × 580 |
-| `moshal-bn.png` | Bangla masthead | 1829 × 580 |
-| `moshal-logo.png` | Torch with rays | 1536 × 1536 |
-| `torch.png` | Torch alone | 1024 × 1536 |
+| File              | Use              | Size in pixels |
+| ----------------- | ---------------- | -------------- |
+| `moshal-en.png`   | English masthead | 2888 × 580     |
+| `moshal-bn.png`   | Bangla masthead  | 1829 × 580     |
+| `moshal-logo.png` | Torch with rays  | 1536 × 1536    |
+| `torch.png`       | Torch alone      | 1024 × 1536    |
 
 On the site, `src/components/shared/TorchMark.tsx` combines the torch with rays that inherit the text color. This keeps them visible on both the cream masthead and the dark footer. `torchFlame.ts` in the same folder animates the flame in `torch.png` and adds the smoke; `SPEED` sets how fast it burns. The header sets the name in Playfair Display for English and Hind Siliguri for Bangla.
 

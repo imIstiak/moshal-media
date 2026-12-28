@@ -21,8 +21,13 @@ const en = {
     economy: "Economy",
     finance: "Finance",
     health: "Health",
-    tech: "Tech",
+    tech: "Science & Tech",
     sports: "Sports",
+    entertainment: "Entertainment",
+    fashion: "Fashion",
+    arts: "Art & Literature",
+    lifestyle: "Lifestyle",
+    education: "Education",
   },
   pages: { about: "About", authors: "Authors", contact: "Contact" },
   sectionsLabel: "Sections",
@@ -58,10 +63,20 @@ const en = {
     text: "No shouting and no guesswork. Just what happened, why it matters and what comes next.",
     button: "Get the newsletter",
   },
+  hotTopics: {
+    title: "Hot topics",
+    text: "The names and events that are in the news right now",
+    lists: { bangladesh: "Bangladesh", world: "World", subjects: "More topics" },
+  },
   news: {
     title: "Latest headlines",
-    text: "Collected automatically from other news outlets. Each headline opens the original story on their site.",
+    text: "Collected automatically from other news outlets. Every story links to the original on their site.",
     source: (name: string) => `Source: ${name}`,
+    summaryNote: (name: string) => `This is a summary by ${name}. The whole story is on their site.`,
+    fullNote: (name: string) => `Shown with the permission of ${name}.`,
+    titleNote: (name: string) => `${name} shares only the headline with us. The whole story is on their site.`,
+    original: "Read the original story",
+    newTab: "opens in a new tab",
     time: (iso: string) =>
       new Date(iso).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" }),
   },
@@ -117,7 +132,7 @@ const en = {
     button: "Send an email",
   },
   footer: {
-    aboutTitle: "About MOŞAL",
+    aboutTitle: "About MOŞAAL",
     about:
       "Clear, careful reporting from Bangladesh and beyond. We explain what happened, why it matters and what comes next, in plain language.",
     newsletter: "Newsletter",
@@ -125,7 +140,7 @@ const en = {
     email: "Email address",
     subscribe: "Subscribe",
     subscribeReply: "Thanks! Newsletter sign-ups open soon.",
-    rights: "© MOŞAL. All rights reserved.",
+    rights: "© MOŞAAL. All rights reserved.",
     facebook: "Facebook",
     x: "X",
     instagram: "Instagram",
@@ -156,8 +171,13 @@ const bn: typeof en = {
     economy: "অর্থনীতি",
     finance: "ফিন্যান্স",
     health: "স্বাস্থ্য",
-    tech: "প্রযুক্তি",
+    tech: "বিজ্ঞান ও প্রযুক্তি",
     sports: "খেলা",
+    entertainment: "বিনোদন",
+    fashion: "ফ্যাশন",
+    arts: "শিল্প ও সাহিত্য",
+    lifestyle: "জীবনযাপন",
+    education: "শিক্ষা",
   },
   pages: { about: "আমাদের সম্পর্কে", authors: "লেখক", contact: "যোগাযোগ" },
   sectionsLabel: "বিভাগ",
@@ -193,14 +213,24 @@ const bn: typeof en = {
     text: "চেঁচামেচি নেই, অনুমানও নেই। কী ঘটেছে, কেন তা জরুরি আর এরপর কী, শুধু সেটুকুই।",
     button: "নিউজলেটার নিন",
   },
+  hotTopics: {
+    title: "আলোচিত বিষয়",
+    text: "এই মুহূর্তে খবরে সবচেয়ে আলোচিত নাম ও ঘটনা",
+    lists: { bangladesh: "বাংলাদেশ", world: "বিশ্ব", subjects: "আরও বিষয়" },
+  },
   news: {
     title: "সর্বশেষ শিরোনাম",
-    text: "অন্য সংবাদমাধ্যম থেকে স্বয়ংক্রিয়ভাবে সংগ্রহ করা। শিরোনামে ক্লিক করলে তাদের সাইটে মূল খবরটি খুলবে।",
+    text: "অন্য সংবাদমাধ্যম থেকে স্বয়ংক্রিয়ভাবে সংগ্রহ করা। প্রতিটি খবরে মূল খবরের লিংক আছে।",
     source: (name) => `সূত্র: ${name}`,
+    summaryNote: (name) => `এটি ${name}-এর দেওয়া সারসংক্ষেপ। পুরো খবরটি তাদের সাইটে আছে।`,
+    fullNote: (name) => `${name}-এর অনুমতি নিয়ে প্রকাশিত।`,
+    titleNote: (name) => `${name} আমাদের শুধু শিরোনামটি দেয়। পুরো খবরটি তাদের সাইটে আছে।`,
+    original: "মূল খবরটি পড়ুন",
+    newTab: "নতুন ট্যাবে খুলবে",
     time: (iso) => {
       const date = new Date(iso);
       const day = date.toLocaleDateString("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
-      return `${day}, ${date.toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" })}`;
+      return `${day}, ${date.toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" })}`;
     },
   },
   sources: {
