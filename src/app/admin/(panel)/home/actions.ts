@@ -42,6 +42,7 @@ export async function pinArticle(form: FormData): Promise<Answer> {
   if (!data.length) return { error: "No published article has this title. Choose one from the list." };
   await pins().upsert({ block, article_id: data[0].id }, { onConflict: "block,article_id", ignoreDuplicates: true }).throwOnError();
   showChanges("content");
+  return { message: "The article is pinned." };
 }
 
 /** "unpin:3" removes a pin, "swap:3:5" lets two pins trade places. */

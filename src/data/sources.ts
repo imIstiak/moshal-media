@@ -72,11 +72,12 @@ export const sources: Record<keyof typeof dictionary.en.sources.groups, Source[]
     source("The Times of India", "দ্য টাইমস অব ইন্ডিয়া", "https://timesofindia.indiatimes.com", 498),
     source("Times Now", "টাইমস নাউ", "https://www.timesnownews.com", 198),
     source("WWD", "ডব্লিউডব্লিউডি", "https://wwd.com", 245),
+    source("Zeteo", "জেটেও", "https://zeteo.com", 354),
   ],
 };
 
-/** The site a story comes from, without "www.". */
-export const outletOf = (url: string) => new URL(url).hostname.replace(/^www\./, "").replace("bbc.co.uk", "bbc.com");
+/** The site a story comes from, without "www.". The BBC has its feeds at bbci.co.uk. */
+export const outletOf = (url: string) => new URL(url).hostname.replace(/^www\./, "").replace(/bbci?\.co\.uk$/, "bbc.com");
 
 /** The listed outlet that a story comes from. Sister sites of an outlet may be missing. */
 export const sourceOf = (url: string) => {

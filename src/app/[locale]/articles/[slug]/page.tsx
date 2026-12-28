@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Courtesy } from "@/components/shared/Courtesy";
+import { NewsList } from "@/components/shared/NewsList";
 import { SidebarList } from "@/components/shared/SidebarList";
 import { dictionary, hasLocale } from "@/data/dictionary";
-import { getArticle, getArticles } from "@/lib/content";
+import { fromArticle, getArticle, getArticles } from "@/lib/content";
 
 // The whole page depends on its address, so a click waits for it instead of flashing an empty page.
 export const instant = false;
@@ -37,7 +39,7 @@ export default async function ArticlePage({ params }: PageProps<"/[locale]/artic
   const readNext = [
     ...others.filter((other) => other.section === article.section),
     ...others.filter((other) => other.section !== article.section),
-  ].slice(0, 4);
+  ].slice(0, 4).map((other) => fromArticle(other, locale));
 
   return (
     <div className="wrap">
@@ -58,6 +60,7 @@ export default async function ArticlePage({ params }: PageProps<"/[locale]/artic
         </p>
         <div className="relative mt-8 aspect-3/2 lg:aspect-video">
           <Image src={article.image} alt={article.alt} fill preload sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover" />
+          {article.credit && <Courtesy>{t.courtesy(article.credit)}</Courtesy>}
         </div>
         <div className="mx-auto max-w-[1000px] gap-12 py-10 text-lg leading-relaxed md:columns-2 md:[column-rule:1px_solid] lg:py-14 [&:lang(en)>p:first-child]:first-letter:float-left [&:lang(en)>p:first-child]:first-letter:mt-1.5 [&:lang(en)>p:first-child]:first-letter:mr-3 [&:lang(en)>p:first-child]:first-letter:bg-brand [&:lang(en)>p:first-child]:first-letter:px-2 [&:lang(en)>p:first-child]:first-letter:font-display [&:lang(en)>p:first-child]:first-letter:text-[64px] [&:lang(en)>p:first-child]:first-letter:leading-none [&:lang(en)>p:first-child]:first-letter:font-bold">
           {article.paragraphs.map((paragraph, i) => (
@@ -67,9 +70,12 @@ export default async function ArticlePage({ params }: PageProps<"/[locale]/artic
           ))}
         </div>
       </article>
-      <div className="border-t-3 border-double pt-8 pb-14">
-        <SidebarList title={t.readNext} articles={readNext} />
-      </div>
+      {readNext.length > 0 && (
+        <div className="border-t-3 border-double py-8">
+          <SidebarList title={t.readNext} articles={readNext} />
+        </div>
+      )}
+      <NewsList locale={locale} section={article.section} count={6} />
     </div>
   );
 }

@@ -13,7 +13,8 @@ export default async function AuthorsPage({ params }: PageProps<"/[locale]/autho
   const { locale } = await params;
   if (!hasLocale(locale)) notFound();
   const t = dictionary[locale].authorsPage;
-  const [articles, authors] = await Promise.all([getArticles(locale), getAuthors(locale)]);
+  const [articles, all] = await Promise.all([getArticles(locale), getAuthors(locale)]);
+  const authors = all.filter(({ slug }) => articles.some(({ authorSlug }) => authorSlug === slug));
 
   return (
     <div className="wrap pb-14">
@@ -21,6 +22,7 @@ export default async function AuthorsPage({ params }: PageProps<"/[locale]/autho
         <h1 className="headline text-[40px] lg:text-[55px]">{t.title}</h1>
         <p className="teaser mt-3 text-xl lg:text-2xl">{t.text}</p>
       </header>
+      {!authors.length && <p className="note py-14 text-center text-muted">{dictionary[locale].empty}</p>}
       <ul className="grid md:grid-cols-2 md:gap-x-10">
         {authors.map(({ slug, name, bio }) => (
           <li key={slug} id={slug} className="flex scroll-mt-14 items-start gap-6 border-b py-10">

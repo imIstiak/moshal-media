@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Badge, Empty, statuses, Table, time } from "@/components/shared/AdminUi";
+import { Badge, buttonLooks, buttonShape, Empty, statuses, Table, time } from "@/components/shared/AdminUi";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { getCategories, photoUrl } from "@/lib/content";
 import { db, type Status } from "@/lib/db";
 import { can } from "@/lib/permissions";
+import { ArticleEditor } from "./ArticleEditor";
 
 export const metadata: Metadata = { title: "Articles" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
@@ -29,8 +30,12 @@ export default async function ArticlesPage({ searchParams }: PageProps<"/admin/a
     getCategories("en"),
   ]);
 
+  const isEditor = can(role, "articles");
+  const path = `/admin/articles?status=${status}`;
+
   return (
     <>
+      {typeof search.edit === "string" && <ArticleEditor key={search.edit} id={search.edit} back={path} isEditor={isEditor} />}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <nav aria-label="Status" className="flex gap-1 border border-black/10 bg-white p-1 text-sm">
           {(Object.keys(statuses) as Status[]).map((other) => (
@@ -39,8 +44,8 @@ export default async function ArticlesPage({ searchParams }: PageProps<"/admin/a
             </Link>
           ))}
         </nav>
-        {can(role, "articles") && (
-          <Link href="/admin/articles/new"className="bg-brand px-4 py-2 text-sm font-semibold text-black hover:bg-[#e6b400]">
+        {isEditor && (
+          <Link href={`${path}&edit=new`} scroll={false} className={`${buttonShape} ${buttonLooks.primary} px-4! py-2!`}>
             Write an article
           </Link>
         )}
@@ -53,7 +58,7 @@ export default async function ArticlesPage({ searchParams }: PageProps<"/admin/a
           {articles.map((article) => (
             <tr key={article.id} className="hover:bg-black/2">
               <td className="min-w-72">
-                <Link href={`/admin/articles/${article.id}`} className="flex items-center gap-4 font-medium hover:underline">
+                <Link href={`${path}&edit=${article.id}`} scroll={false} className="flex items-center gap-4 font-medium hover:underline">
                   {article.image ? (
                     <Image src={photoUrl(article.image)} alt="" width={96} height={64} className="aspect-3/2 w-18 shrink-0 object-cover" />
                   ) : (

@@ -17,18 +17,12 @@ export default async function SettingsPage() {
   return (
     <Card
       title="Automatic publishing"
-      text={
-        isOn
-          ? "New headlines from the news portals appear on the site as soon as they are fetched, every 15 minutes."
-          : "New headlines from the news portals wait in Drafts until someone publishes them."
-      }
       side={<Badge tone={isOn ? "good" : "off"}>{isOn ? "On" : "Off"}</Badge>}
     >
       <ActionForm action={setAutoPublish}>
         <input type="hidden" name="on" value={String(!isOn)} />
         <ActionButton look={isOn ? "plain" : "primary"}>{isOn ? "Turn off" : "Turn on"}</ActionButton>
       </ActionForm>
-      <p className="mt-4 text-sm text-muted">Changing this does not touch headlines that are already published or waiting. To stop fetching from an outlet, turn it off under News portals.</p>
     </Card>
   );
 }

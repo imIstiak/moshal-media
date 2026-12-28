@@ -37,13 +37,33 @@ export const mixOutlets = <T extends { url: string }>(stories: T[]) => {
   return [...stories.filter(isFirst), ...stories.filter((story) => !isFirst(story))];
 };
 
+/**
+ * Fetched news for the top of the page, one story of each group, in the order of the groups. The newest with a summary wins,
+ * from an outlet that is not there yet if possible. A group that has a story on the page already waits until the others had their turn.
+ */
+export const pickLeads = <S extends { id: number; url: string; summary: string }>(groups: { name: string; stories: S[] }[], count: number, used: Set<number>) => {
+  const leads: { name: string; story: S }[] = [];
+  const isUsed = ({ id }: S) => used.has(id) || leads.some(({ story }) => story.id === id);
+  const isNewOutlet = ({ url }: S) => !leads.some(({ story }) => outletOf(story.url) === outletOf(url));
+  const waits = ({ stories }: { stories: S[] }) => Number(stories.some(({ id }) => used.has(id)));
+
+  for (const { name, stories } of groups.toSorted((a, b) => waits(a) - waits(b))) {
+    if (leads.length >= count) break;
+    const free = stories.filter((story) => !isUsed(story));
+    const told = free.filter(({ summary }) => summary);
+    const story = told.find(isNewOutlet) ?? told[0] ?? free[0];
+    if (story) leads.push({ name, story });
+  }
+  return leads;
+};
+
 const PER_TOPIC = 3;
 
 type WithStories = { stories: { id: number }[] };
 
-/** The hot topics block: the first `count` topics of each list that have news, then every subject that has news. No headline appears twice, or when it is pinned elsewhere. */
-export const fillTopics = <T extends WithStories & { scope: Scope }, S extends WithStories>(topics: T[], count: number, subjects: S[], pinned: number[] = []) => {
-  const used = new Set(pinned);
+/** The hot topics block: the first `count` topics of each list that have news, then every subject that has news. No headline appears twice, or when it is used elsewhere on the page. */
+export const fillTopics = <T extends WithStories & { scope: Scope }, S extends WithStories>(topics: T[], count: number, subjects: S[], elsewhere: Iterable<number> = []) => {
+  const used = new Set(elsewhere);
   const take = <L extends WithStories>(list: L[], max: number) => {
     const filled: L[] = [];
     for (const topic of list) {

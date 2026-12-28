@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admins";
 import { db } from "@/lib/db";
 import { refreshTopics } from "@/lib/fetch-news";
@@ -40,7 +39,7 @@ export async function saveTopic(form: FormData): Promise<Answer> {
   const id = Number(text(form, "id"));
   await (id ? topics().update(topic).eq("id", id) : topics().insert(topic)).throwOnError();
   await finish();
-  if (id) redirect("/admin/topics");
+  if (id) return { message: "The topic was saved." };
   return { message: "Added. If no headline names it yet, it appears on the home page as soon as one does." };
 }
 
@@ -58,6 +57,7 @@ export async function changeTopic(form: FormData): Promise<Answer> {
   if (change === "delete") await topics().delete().eq("id", Number(id)).throwOnError();
   else if (Object.hasOwn(changes, change)) await topics().update({ ...changes[change], found_as: null }).eq("id", Number(id)).throwOnError();
   await finish();
+  if (change === "delete") return { message: "The topic was deleted." };
 }
 
 /** Shows a category among the subjects on the home page, or takes it off. */

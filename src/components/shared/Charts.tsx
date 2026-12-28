@@ -1,6 +1,6 @@
 import { axisSteps } from "@/lib/numbers";
 
-// Charts of /admin. One series each, in ink, so nothing has to be told apart by its color.
+// Charts of /admin. One series each, so nothing has to be told apart by its color.
 
 type ColumnsProps = {
     /** The note is what is shown when pointing at a column. */
@@ -10,6 +10,8 @@ type ColumnsProps = {
 /** Upright bars, for one number over time. */
 export const Columns = ({ items }: ColumnsProps) => {
     const steps = axisSteps(Math.max(...items.map(({ value }) => value)));
+    // About seven names fit under the columns, and half of them on phones. The newest always has its name.
+    const every = Math.ceil(items.length / 7);
     const percent = (value: number) => `${(value / steps[steps.length - 1]) * 100}%`;
 
     return (
@@ -20,17 +22,17 @@ export const Columns = ({ items }: ColumnsProps) => {
                 </span>
             ))}
             <ul className="absolute inset-0 flex">
-                {items.map(({ key, name, value, note }) => (
+                {items.map(({ key, name, value, note }, i) => (
                     <li key={key} className="group relative flex flex-1 items-end justify-center px-0.5 hover:bg-black/4">
-                        <span className="sr-only">
-                            {name}: {note}
-                        </span>
+                        <span className="sr-only">{note}</span>
                         <span aria-hidden className={`w-full max-w-6 grow-up bg-ink transition-colors group-hover:bg-brand ${value ? "min-h-0.5" : ""}`} style={{ height: percent(value) }} />
-                        <span aria-hidden className="absolute top-full hidden pt-1.5 whitespace-nowrap group-nth-last-[4n+1]:block sm:group-nth-last-[2n+1]:block">
-                            {name}
-                        </span>
-                        <span aria-hidden className="pointer-events-none absolute bottom-full z-1 left-0 mb-1 w-max max-w-44 border border-black bg-white px-2.5 py-1.5 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-nth-last-[-n+7]:right-0 group-nth-last-[-n+7]:left-auto">
-                            {name}: {note}
+                        {(items.length - 1 - i) % every === 0 && (
+                            <span aria-hidden className={`absolute top-full pt-1.5 whitespace-nowrap ${(items.length - 1 - i) % (every * 2) ? "max-sm:hidden" : ""}`}>
+                                {name}
+                            </span>
+                        )}
+                        <span aria-hidden className={`pointer-events-none absolute bottom-full z-1 mb-1 w-max max-w-44 border border-black bg-white px-2.5 py-1.5 text-ink opacity-0 transition-opacity group-hover:opacity-100 ${i < items.length / 2 ? "left-0" : "right-0"}`}>
+                            {note}
                         </span>
                     </li>
                 ))}
@@ -39,21 +41,44 @@ export const Columns = ({ items }: ColumnsProps) => {
     );
 };
 
+/** From the largest share to the smallest, each clearly lighter than the one before. */
+const shareColors: [number, string][] = [
+    [0.3, "bg-red-950"],
+    [0.15, "bg-red-900"],
+    [0.05, "bg-red-700"],
+    [0.02, "bg-orange-600"],
+    [0, "bg-amber-500"],
+];
+
+type BarsProps = {
+    items: { name: string; value: number }[];
+    /** Adds how much of the whole each bar is, and colors it by that. Only when the items are the whole. */
+    shares?: boolean;
+};
+
 /** Lying bars with their number at the end, for comparing a few things. */
-export const Bars = ({ items }: { items: { name: string; value: number }[] }) => {
+export const Bars = ({ items, shares }: BarsProps) => {
     const highest = Math.max(1, ...items.map(({ value }) => value));
+    const whole = Math.max(1, items.reduce((sum, { value }) => sum + value, 0));
 
     return (
         <ol className="space-y-2.5 text-sm">
             {items.map(({ name, value }) => (
-                <li key={name} className="grid grid-cols-[6.5rem_1fr] items-center gap-3">
+                <li key={name} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
                     <span className="truncate" title={name}>
                         {name}
                     </span>
                     {/* The space on the right is for the number after the longest bar. */}
-                    <span className="flex items-center gap-2 pr-12">
-                        <span aria-hidden className="h-4 min-w-px shrink-0 grow-right bg-ink" style={{ width: `${(value / highest) * 100}%` }} />
-                        <span className="text-muted tabular-nums">{value.toLocaleString("en")}</span>
+                    <span className={`flex items-center gap-2 ${shares ? "pr-30" : "pr-12"}`}>
+                        <span
+                            aria-hidden
+                            className={`h-4 min-w-px shrink-0 grow-right ${shares ? shareColors.find(([least]) => value / whole >= least)![1] : "bg-ink"}`}
+                            style={{ width: `${(value / highest) * 100}%` }}
+                        />
+                        <span className="whitespace-nowrap text-muted tabular-nums">
+                            {value.toLocaleString("en")}
+                            {shares && ` · ${(value / whole).toLocaleString("en", { style: "percent", maximumFractionDigits: 1 })}`}
+                        </span>
                     </span>
                 </li>
             ))}

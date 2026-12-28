@@ -3,6 +3,7 @@ import { sourceOf } from "@/data/sources";
 import { toParagraphs } from "@/lib/article-text";
 import type { FullStory } from "@/lib/db";
 import Image from "next/image";
+import { OutletPhoto } from "./OutletPhoto";
 
 type StoryViewProps = {
     /** The reader's language. The story keeps its own. */
@@ -15,7 +16,7 @@ type StoryViewProps = {
 /** A fetched story: its outlet, its text as far as we may show it, and the way to the original. /admin shows the same as a preview. */
 export const StoryView = ({ locale, story, category }: StoryViewProps) => {
     const t = dictionary[locale].news;
-    const { title, url, summary, body, shown_at, portal } = story;
+    const { title, url, summary, body, image, shown_at, portal } = story;
     const isFull = portal.full_text && body !== "";
     const paragraphs = toParagraphs(isFull ? body : summary);
     const logo = sourceOf(url)?.logo;
@@ -33,6 +34,7 @@ export const StoryView = ({ locale, story, category }: StoryViewProps) => {
                 {logo ? <Image {...logo} alt={portal.name} unoptimized className="h-10 w-auto max-w-60 object-contain" /> : <span className="font-bold">{portal.name}</span>}
                 <time dateTime={shown_at}>{t.time(shown_at)}</time>
             </div>
+            {portal.photos && <OutletPhoto src={image} courtesy={dictionary[locale].courtesy(portal.name)} preload className="relative mx-auto mt-10 aspect-video max-w-[1000px]" />}
             {paragraphs.length > 0 && (
                 <div lang={portal.locale} className={`mx-auto max-w-[720px] pt-10 leading-relaxed ${isFull ? "text-lg" : "text-xl"}`}>
                     {paragraphs.map((paragraph, i) => (

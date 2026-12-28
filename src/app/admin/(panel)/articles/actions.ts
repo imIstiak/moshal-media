@@ -1,7 +1,6 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { redirect } from "next/navigation";
 import { statuses } from "@/components/shared/AdminUi";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
@@ -16,9 +15,8 @@ const MAX_PHOTO = 3_500_000;
 
 const photos = () => db().storage.from("photos");
 
-/** Example articles point to a photo elsewhere, which is not ours to delete. */
 const removePhoto = async (image?: string) => {
-  if (image && !image.startsWith("https://")) await photos().remove([image]);
+  if (image) await photos().remove([image]);
 };
 
 const isJpeg = async (file: File) => {
@@ -59,6 +57,8 @@ export async function saveArticle(form: FormData): Promise<Answer> {
 
   const gap = status === "published" && findGaps(texts, Boolean(upload || old?.image));
   if (gap) return { error: gap };
+  const credit = text(form, "credit");
+  if (status === "published" && !credit) return { error: "Not published. Fill in the photo courtesy: who took the photo, or where it is from." };
 
   let image = old?.image ?? "";
   if (upload) {
@@ -73,6 +73,7 @@ export async function saveArticle(form: FormData): Promise<Answer> {
     ...texts,
     status,
     image,
+    credit,
     section: text(form, "section"),
     author_id: Number(text(form, "author")),
     minutes: Math.max(toMinutes(texts.body_en), toMinutes(texts.body_bn)),
@@ -91,13 +92,12 @@ export async function saveArticle(form: FormData): Promise<Answer> {
   if (error || !data?.length) {
     if (upload) await removePhoto(image);
     if (error) throw error;
-    return { error: "Not saved: someone else changed this article after you opened it. Copy your text, reload the page and add it again." };
+    return { error: "Not saved: someone else changed this article after you opened it. Copy your text, open the article again and add it." };
   }
   if (upload) await removePhoto(old?.image);
 
   showChanges("content");
-  if (!id) redirect(`/admin/articles/${data[0].id}`);
-  return { message: status === "published" ? "Saved. Readers see this version now." : "Saved. Readers do not see this article." };
+  return { message: status === "published" ? "Saved. Readers see this version now." : `Saved under ${statuses[status as keyof typeof statuses].name}. Readers do not see it.` };
 }
 
 export async function deleteArticle(form: FormData): Promise<Answer> {
@@ -105,5 +105,5 @@ export async function deleteArticle(form: FormData): Promise<Answer> {
   const { data } = await db().from("articles").delete().eq("id", Number(text(form, "id"))).select("image").throwOnError();
   await removePhoto(data[0]?.image);
   showChanges("content");
-  redirect("/admin/articles");
+  return { message: "The article was deleted." };
 }

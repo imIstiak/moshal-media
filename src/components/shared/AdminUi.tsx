@@ -5,6 +5,15 @@ import type { Status } from "@/lib/db";
 export const field = "mt-1 block w-full input-box bg-white px-3 py-2 text-sm font-normal disabled:bg-black/5";
 export const fieldLabel = "block text-sm font-medium";
 
+export const buttonShape = "cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap transition active:scale-97";
+export const buttonLooks = {
+    primary: "bg-brand font-semibold text-black hover:bg-[#e6b400]",
+    plain: "border border-black/20 bg-white hover:bg-black/5",
+    danger: "border border-red-300 bg-white text-red-800 hover:bg-red-50",
+    // The clear border makes it as high as the buttons beside it.
+    switch: "group flex items-center gap-2.5 border border-transparent",
+};
+
 export const time = (iso: string) =>
     new Date(iso)
         .toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" })
@@ -55,17 +64,16 @@ export const Empty = ({ children }: { children: React.ReactNode }) => (
 );
 
 /** A heading with its table. */
-export const Section = ({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) => (
+export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <section>
         <h2 className="text-lg font-semibold">{title}</h2>
-        {text && <p className="mt-1 max-w-2xl text-sm text-muted">{text}</p>}
         <div className="mt-3">{children}</div>
     </section>
 );
 
 /** Wide tables scroll sideways on phones instead of widening the page. */
 export const Table = ({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) => (
-    <div className="overflow-x-auto border border-black/10 bg-white">
+    <div className="overflow-x-auto overflow-y-hidden border border-black/10 bg-white">
         <table className="w-full text-left text-sm [&_td]:border-t [&_td]:border-black/10 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-3 [&_th]:font-medium [&_th]:whitespace-nowrap [&_th]:text-muted">
             <thead className="bg-black/3">
                 <tr>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { ActionButton, ActionForm, ActionSwitch } from "@/components/shared/ActionForm";
-import { Card, field, fieldLabel, Section, Table } from "@/components/shared/AdminUi";
+import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
+import { DialogButton } from "@/components/shared/AdminDialog";
+import { field, fieldLabel, Section, Table } from "@/components/shared/AdminUi";
 import { requireAdmin } from "@/lib/admins";
 import { db } from "@/lib/db";
 import { can, canGrant, permissions, type Permission, type Role } from "@/lib/permissions";
@@ -22,17 +23,14 @@ export default async function RolesPage() {
 
   return (
     <>
-      <Card title="Add a role" text="A new role can only look. Then switch on what it may change.">
-        <ActionForm action={saveRole} clear className="flex max-w-2xl flex-wrap items-end gap-3">
-          <label className={`grow ${fieldLabel}`}>
-            Name
-            <input name="name" required maxLength={40} className={field} />
-          </label>
-          <ActionButton look="primary" className="py-2!">
-            Add role
-          </ActionButton>
-        </ActionForm>
-      </Card>
+      <div className="flex justify-end">
+        <DialogButton title="Add a role">
+          <ActionForm action={saveRole}>
+            <NameField />
+            <FormButtons>Add role</FormButtons>
+          </ActionForm>
+        </DialogButton>
+      </div>
 
       <Section title="Roles">
         <Table head={["Role", "People", "May change", ""]}>
@@ -40,29 +38,28 @@ export default async function RolesPage() {
             const names = people.filter(({ role_id }) => role_id === role.id).map(({ name }) => name);
             return (
               <tr key={role.id} className="hover:bg-black/2">
-                <td className="min-w-76">
-                  {isEditable(role) ? (
-                    <ActionForm action={saveRole} className="flex flex-wrap gap-2">
-                      <input type="hidden" name="id" value={role.id} />
-                      <input name="name" required maxLength={40} defaultValue={role.name} aria-label={`Name of the role ${role.name}`} className={`${field} mt-0! w-44! py-1.5!`} />
-                      <ActionButton aria-label={`Rename the role ${role.name}`}>Rename</ActionButton>
-                    </ActionForm>
-                  ) : (
-                    <span className="block py-1.5 font-medium">{role.name}</span>
-                  )}
-                </td>
-                <td className="min-w-40 py-4.5!">{names.join(", ") || <span className="text-muted">Nobody</span>}</td>
-                <td className="min-w-56 py-4.5!">
+                <td className="min-w-40 font-medium">{role.name}</td>
+                <td className="min-w-40">{names.join(", ") || <span className="text-muted">Nobody</span>}</td>
+                <td className="min-w-56">
                   {role.is_owner ? "Everything" : all.filter((permission) => can(role, permission)).map((permission) => permissions[permission].name).join(", ") || <span className="text-muted">Nothing, can only look</span>}
                 </td>
                 <td>
                   {isEditable(role) && (
-                    <ActionForm action={removeRole} className="ml-auto flex w-52 flex-wrap justify-end">
-                      <input type="hidden" name="id" value={role.id} />
-                      <ActionButton look="danger" aria-label={`Delete the role ${role.name}`} question={`Delete the role ${role.name}?`}>
-                        Delete
-                      </ActionButton>
-                    </ActionForm>
+                    <div className="ml-auto flex w-52 flex-wrap justify-end gap-2">
+                      <DialogButton title={`Edit the role ${role.name}`} name="Edit" look="plain">
+                        <ActionForm action={saveRole}>
+                          <input type="hidden" name="id" value={role.id} />
+                          <NameField value={role.name} />
+                          <FormButtons>Save changes</FormButtons>
+                        </ActionForm>
+                      </DialogButton>
+                      <ActionForm action={removeRole} className="contents">
+                        <input type="hidden" name="id" value={role.id} />
+                        <ActionButton look="danger" aria-label={`Delete the role ${role.name}`} question={`Delete the role ${role.name}? This cannot be undone.`}>
+                          Delete
+                        </ActionButton>
+                      </ActionForm>
+                    </div>
                   )}
                 </td>
               </tr>
@@ -71,7 +68,7 @@ export default async function RolesPage() {
         </Table>
       </Section>
 
-      <Section title="Permissions" text="Everyone who can log in may look at the news, articles, portals, categories and home page. These switches decide what they may change, and work at once.">
+      <Section title="Permissions">
         <Table head={["Permission", ...roles.map(({ name }) => name)]}>
           {all.map((permission) => (
             <tr key={permission} className="hover:bg-black/2">
@@ -108,3 +105,10 @@ export default async function RolesPage() {
     </>
   );
 }
+
+const NameField = ({ value }: { value?: string }) => (
+  <label className={fieldLabel}>
+    Name
+    <input name="name" required maxLength={40} defaultValue={value} className={field} />
+  </label>
+);

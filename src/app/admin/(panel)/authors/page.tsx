@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionButton, ActionForm } from "@/components/shared/ActionForm";
-import { Card, field, fieldLabel, Table } from "@/components/shared/AdminUi";
-import { EditDialog } from "@/components/shared/AdminDialog";
+import { ActionButton, ActionForm, FormButtons } from "@/components/shared/ActionForm";
+import { field, fieldLabel, Table } from "@/components/shared/AdminUi";
+import { DialogButton, EditDialog } from "@/components/shared/AdminDialog";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { db } from "@/lib/db";
@@ -24,26 +24,21 @@ export default async function AuthorsAdminPage({ searchParams }: PageProps<"/adm
   return (
     <>
       {isEditor && (
-        <Card title="Add an author">
-          <ActionForm action={saveAuthor} clear>
-            <AuthorFields />
-            <ActionButton look="primary" className="mt-4">
-              Add author
-            </ActionButton>
-          </ActionForm>
-        </Card>
+        <div className="flex justify-end">
+          <DialogButton title="Add an author">
+            <ActionForm action={saveAuthor}>
+              <AuthorFields />
+              <FormButtons>Add author</FormButtons>
+            </ActionForm>
+          </DialogButton>
+        </div>
       )}
       {isEditor && edited && (
         <EditDialog key={edited.id} title={`Edit ${edited.name_en}`} back="/admin/authors">
           <ActionForm action={saveAuthor}>
             <input type="hidden" name="id" value={edited.id} />
             <AuthorFields author={edited} />
-            <div className="mt-5 flex items-center gap-4">
-              <ActionButton look="primary">Save changes</ActionButton>
-              <button type="button" data-close className="cursor-pointer text-sm underline underline-offset-4">
-                Cancel
-              </button>
-            </div>
+            <FormButtons>Save changes</FormButtons>
           </ActionForm>
         </EditDialog>
       )}

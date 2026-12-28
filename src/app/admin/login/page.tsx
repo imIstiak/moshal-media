@@ -16,7 +16,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm bg-white p-8 text-ink">
         {/* eslint-disable-next-line @next/next/no-img-element -- a tiny file that needs no resizing */}
         <img src="/brand/torch.png" alt="" className="mx-auto h-16 w-auto" />
-        <h1 className="mt-3 text-center font-display text-3xl font-bold">MOŞAL</h1>
+        <h1 className="mt-3 text-center font-display text-3xl font-bold">MOŞAAL</h1>
         <Suspense fallback={<p className="mt-6 text-center text-sm text-muted">Loading…</p>}>
           <Content />
         </Suspense>

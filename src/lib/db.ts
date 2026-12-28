@@ -14,6 +14,10 @@ export type Portal = {
   full_text: boolean;
   /** Its feed had more than summaries at the last check. */
   has_text: boolean;
+  /** The outlet lets us show its photos. */
+  photos: boolean;
+  /** Its feed had photos at the last check. */
+  has_photos: boolean;
   error: string | null;
   checked_at: string | null;
 };
@@ -28,20 +32,24 @@ export type Story = {
   section: string;
   status: Status;
   shown_at: string;
-  portal: Pick<Portal, "name" | "locale">;
+  /** Empty when the outlet shares only its headlines. */
+  summary: string;
+  /** The address of the photo on the server of the outlet, or empty. Only show it when the portal has "photos". */
+  image: string;
+  portal: Pick<Portal, "name" | "locale" | "photos">;
 };
 
-export const storyColumns = "id, title, url, section, status, shown_at, portal:portals!inner(name, locale)";
+export const storyColumns = "id, title, url, section, status, shown_at, summary, image, portal:portals!inner(name, locale, photos)";
 
 /** A fetched story with its text, for its own page. */
-export type FullStory = Omit<Story, "portal"> & { summary: string; body: string; portal: Pick<Portal, "name" | "locale" | "full_text"> };
+export type FullStory = Omit<Story, "portal"> & { body: string; portal: Story["portal"] & Pick<Portal, "full_text"> };
 
 /** Works for every status, so check that the person may see it. */
 export const readStory = async (id: number) =>
   (
     await db()
       .from("stories")
-      .select("id, title, url, section, status, shown_at, summary, body, portal:portals!inner(name, locale, full_text)")
+      .select("id, title, url, section, status, shown_at, summary, image, body, portal:portals!inner(name, locale, photos, full_text)")
       .eq("id", id)
       .maybeSingle()
       .overrideTypes<FullStory, { merge: false }>()

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ActionButton, ActionForm } from "@/components/shared/ActionForm";
-import { Badge, Empty, field, statuses, Table, time } from "@/components/shared/AdminUi";
+import { Badge, Empty, field, fieldLabel, statuses, Table, time } from "@/components/shared/AdminUi";
+import { Filter } from "@/components/shared/Filter";
 import { dictionary, hasLocale, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { newsSlug } from "@/lib/article-text";
@@ -15,13 +15,6 @@ import { changesFor } from "../changes";
 import { SelectionBar } from "../SelectionBar";
 
 const PAGE = 50;
-const filter = `${field} mt-0!`;
-
-const texts: Record<Status, string> = {
-  published: "News that readers see now. Move it to the drafts to unpublish it. After 30 days it goes to the archive by itself.",
-  draft: "News that readers cannot see. New ones arrive here while automatic publishing is off.",
-  archived: "News that left every list, while links to it keep working. It is deleted after 6 months.",
-};
 
 export const metadata: Metadata = { title: "Fetched news" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
@@ -60,61 +53,63 @@ export default async function NewsPage({ params, searchParams }: PageProps<"/adm
   const nameOf = (section: string) => categories.find(({ slug }) => slug === section)?.name;
   const isEditor = can(role, "news");
   const isPinner = can(role, "home") && status === "published";
-  const isFiltered = ["text", "language", "category", "portal"].some(get);
+  const language = get("language");
+  const chosen = [
+    get("text") && `“${get("text")}”`,
+    hasLocale(language) && dictionary[language].language,
+    get("category") && nameOf(get("category")),
+    get("portal") && portals.data.find(({ id }) => String(id) === get("portal"))?.name,
+  ].filter((text) => typeof text === "string" && text !== "") as string[];
 
   const changes = changesFor(status);
   const range = `${(page - 1) * PAGE + 1}–${Math.min(page * PAGE, count)} of ${count.toLocaleString("en")}`;
 
   return (
     <>
-      <p className="text-sm text-muted">{texts[status]}</p>
-
-      <Form action={path} role="search" className="grid gap-2 border border-black/10 bg-white p-3 sm:grid-cols-3 lg:grid-cols-[2.2fr_1fr_1fr_1.3fr_auto]">
-        <label className="relative sm:col-span-3 lg:col-span-1">
-          <span className="sr-only">Search in headlines</span>
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-            <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" />
-          </svg>
-          <input type="search" name="text" placeholder="Search in headlines" defaultValue={get("text")} className={`${filter} pl-10!`} />
-        </label>
-        <select name="language" aria-label="Language" defaultValue={get("language")} className={filter}>
-          <option value="">All languages</option>
-          {locales.map((locale) => (
-            <option key={locale} value={locale}>
-              {dictionary[locale].language}
-            </option>
-          ))}
-        </select>
-        <select name="category" aria-label="Category" defaultValue={get("category")} className={filter}>
-          <option value="">All categories</option>
-          {categories.map(({ slug, name }) => (
-            <option key={slug} value={slug}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select name="portal" aria-label="Portal" defaultValue={get("portal")} className={filter}>
-          <option value="">All portals</option>
-          {portals.data.map(({ id, name, section }) => (
-            <option key={id} value={id}>
-              {name} ({nameOf(section)})
-            </option>
-          ))}
-        </select>
-        <div className="flex gap-2 sm:col-span-3 lg:col-span-1">
-          <ActionButton look="primary" className="px-5! py-2! max-lg:grow">
-            Search
-          </ActionButton>
-          {isFiltered && (
-            <Link href={path} className="border border-black/20 px-3 py-2 text-sm transition-colors hover:bg-black/5">
-              Clear
-            </Link>
-          )}
+      <Filter path={path} chosen={chosen}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={`sm:col-span-2 ${fieldLabel}`}>
+            Words in the headline
+            <input type="search" name="text" defaultValue={get("text")} className={field} />
+          </label>
+          <label className={fieldLabel}>
+            Language
+            <select name="language" defaultValue={language} className={field}>
+              <option value="">All languages</option>
+              {locales.map((locale) => (
+                <option key={locale} value={locale}>
+                  {dictionary[locale].language}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={fieldLabel}>
+            Category
+            <select name="category" defaultValue={get("category")} className={field}>
+              <option value="">All categories</option>
+              {categories.map(({ slug, name }) => (
+                <option key={slug} value={slug}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={`sm:col-span-2 ${fieldLabel}`}>
+            Portal
+            <select name="portal" defaultValue={get("portal")} className={field}>
+              <option value="">All portals</option>
+              {portals.data.map(({ id, name, section }) => (
+                <option key={id} value={id}>
+                  {name} ({nameOf(section)})
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-      </Form>
+      </Filter>
 
       {count === 0 ? (
-        <Empty>{isFiltered ? "No headlines match this search." : "Nothing here."}</Empty>
+        <Empty>{chosen.length ? "No headlines match this filter." : "Nothing here."}</Empty>
       ) : (
         <ActionForm action={changeStories}>
           {(isEditor || isPinner) && (
@@ -126,9 +121,14 @@ export default async function NewsPage({ params, searchParams }: PageProps<"/adm
                   </ActionButton>
                 ))}
               {isPinner && (
-                <ActionButton name="do" value="pin">
-                  Pin to home page
-                </ActionButton>
+                <>
+                  <ActionButton name="do" value="pin-top">
+                    Pin to top stories
+                  </ActionButton>
+                  <ActionButton name="do" value="pin">
+                    Pin to headlines
+                  </ActionButton>
+                </>
               )}
             </SelectionBar>
           )}

@@ -12,7 +12,7 @@ export async function changeName(form: FormData): Promise<Answer> {
   if (!name) return { error: "Fill in your name." };
   await db().from("admins").update({ name }).eq("id", id).throwOnError();
   refresh();
-  return { message: "Saved." };
+  return { message: "Your name was saved." };
 }
 
 export async function changePassword(form: FormData): Promise<Answer> {
@@ -31,5 +31,5 @@ export async function changePassword(form: FormData): Promise<Answer> {
   const session_version = admin.session_version + 1;
   await db().from("admins").update({ must_change_password: false, session_version }).eq("id", admin.id).throwOnError();
   await startSession({ id: admin.id, session_version });
-  return { open: "/admin" };
+  return admin.must_change_password ? { open: "/admin" } : { message: "Your password was changed. Other devices are logged out." };
 }

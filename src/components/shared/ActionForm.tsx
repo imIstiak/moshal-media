@@ -1,25 +1,28 @@
 "use client";
 
+import { CloseDialog, Confirm, useDialog } from "@/components/shared/AdminDialog";
+import { buttonLooks, buttonShape } from "@/components/shared/AdminUi";
+import { showToast } from "@/components/shared/Toast";
 import type { Answer } from "@/lib/form";
 import { unstable_rethrow } from "next/navigation";
-import { createContext, Fragment, use, useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { createContext, use, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 const Pending = createContext(false);
 
 type ActionFormProps = {
     action: (form: FormData) => Promise<Answer>;
-    /** Empties the fields after it worked, for forms that add something. */
-    clear?: boolean;
+    /** Leaves the modal around it open after it worked, for a form that changes only a part of what is in there. */
+    stay?: boolean;
     /** For fields elsewhere in the row of a table: they name this id as their "form". */
     id?: string;
     className?: string;
     children: React.ReactNode;
 };
 
-/** A form of /admin. It keeps what was typed when something goes wrong, and shows the answer of its action. */
-export const ActionForm = ({ action, clear, id, className, children }: ActionFormProps) => {
+/** A form of /admin. It keeps what was typed when something goes wrong, shows the answer of its action in a toast, and closes its modal when it worked. */
+export const ActionForm = ({ action, stay, id, className, children }: ActionFormProps) => {
     const [answer, setAnswer] = useState<Answer>();
-    const [version, setVersion] = useState(0);
+    const closeDialog = use(CloseDialog);
     const [pending, start] = useTransition();
 
     // Next.js keeps recent pages alive. Typed text may still be there when someone comes back, but not an old answer.
@@ -30,11 +33,14 @@ export const ActionForm = ({ action, clear, id, className, children }: ActionFor
             try {
                 const answer = await action(form);
                 if (answer?.open) return window.location.assign(answer.open);
-                if (clear && !answer?.error) setVersion((version) => version + 1);
                 setAnswer(answer);
+                showToast({ text: answer?.error ?? answer?.message ?? "Saved.", isError: Boolean(answer?.error) });
+                if (!answer?.error && !answer?.note && !stay) closeDialog?.();
             } catch (error) {
                 unstable_rethrow(error);
-                setAnswer({ error: "This did not work, and nothing was saved. Check your connection and try again." });
+                const text = "This did not work, and nothing was saved. Check your connection and try again.";
+                setAnswer({ error: text });
+                showToast({ text, isError: true });
             }
         });
 
@@ -49,26 +55,26 @@ export const ActionForm = ({ action, clear, id, className, children }: ActionFor
                     send(new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter));
                 }}
             >
-                <Fragment key={version}>{children}</Fragment>
+                {answer?.note ? (
+                    <>
+                        <p className="border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900 select-text">{answer.note}</p>
+                        <button type="button" data-close className={`mt-5 ${buttonShape} ${buttonLooks.plain}`}>
+                            Close
+                        </button>
+                    </>
+                ) : (
+                    children
+                )}
                 <div aria-live="polite" className="order-last basis-full empty:hidden">
                     {answer?.error && <p className="rise mt-4 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">{answer.error}</p>}
-                    {answer?.message && <p className="rise mt-4 border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900 select-text">{answer.message}</p>}
                 </div>
             </form>
         </Pending>
     );
 };
 
-const looks = {
-    primary: "bg-brand font-semibold text-black hover:bg-[#e6b400]",
-    plain: "border border-black/20 bg-white hover:bg-black/5",
-    danger: "border border-red-300 bg-white text-red-800 hover:bg-red-50",
-    // The clear border makes it as high as the buttons beside it.
-    switch: "group flex items-center gap-2.5 border border-transparent",
-};
-
 type ActionButtonProps = Omit<React.ComponentProps<"button">, "onClick"> & {
-    look?: keyof typeof looks;
+    look?: keyof typeof buttonLooks;
     /** A question to answer before the form is sent. */
     question?: string;
 };
@@ -76,22 +82,39 @@ type ActionButtonProps = Omit<React.ComponentProps<"button">, "onClick"> & {
 const subscribe = () => () => {};
 
 export const ActionButton = ({ look = "plain", question, disabled, className = "", ...props }: ActionButtonProps) => {
+    const ref = useRef<HTMLButtonElement>(null);
+    const dialog = useDialog();
     const pending = use(Pending);
     // Before the page's code runs, the browser would send the form by itself: without the question, and with passwords in the address.
     const isReady = useSyncExternalStore(subscribe, () => true, () => false);
 
     return (
-        <button
-            {...props}
-            disabled={disabled || !isReady}
-            aria-disabled={pending}
-            className={`cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap transition active:scale-97 aria-disabled:cursor-wait aria-disabled:opacity-60 ${disabled ? "opacity-40" : ""} ${looks[look]} ${className}`}
-            onClick={(event) => {
-                if (pending || (question && !window.confirm(question))) event.preventDefault();
-            }}
-        />
+        <>
+            <button
+                {...props}
+                ref={ref}
+                disabled={disabled || !isReady}
+                aria-disabled={pending}
+                className={`${buttonShape} aria-disabled:cursor-wait aria-disabled:opacity-60 ${disabled ? "opacity-40" : ""} ${buttonLooks[look]} ${className}`}
+                onClick={(event) => {
+                    if (pending || question) event.preventDefault();
+                    if (question && !pending) dialog.open();
+                }}
+            />
+            {question && <Confirm dialog={dialog} question={question} yes={look === "danger" ? props.children : "Continue"} onYes={() => ref.current?.form?.requestSubmit(ref.current)} />}
+        </>
     );
 };
+
+/** The end of a form in a modal: the button that sends it, and one that closes the modal. */
+export const FormButtons = ({ look = "primary", ...props }: ActionButtonProps) => (
+    <div className="mt-5 flex items-center gap-4">
+        <ActionButton look={look} {...props} />
+        <button type="button" data-close className="cursor-pointer text-sm underline underline-offset-4">
+            Cancel
+        </button>
+    </div>
+);
 
 type ActionSwitchProps = Omit<ActionButtonProps, "look" | "role"> & { on: boolean };
 

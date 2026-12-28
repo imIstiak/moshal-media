@@ -19,27 +19,26 @@ export async function addCategory(form: FormData): Promise<Answer> {
   return { message: `${name_en} was added at the end of the menu.` };
 }
 
-/** Saves a category, or moves it one place when the "up" or "down" button was used. */
+/** Moves a category one place, with the "up" or "down" button. */
+export async function moveCategory(form: FormData): Promise<Answer> {
+  await requireAdmin("categories");
+  const { data } = await db().from("categories").select("slug").order("position").order("slug").throwOnError();
+  const order = data.map((category) => category.slug);
+  const from = order.indexOf(text(form, "slug"));
+  const to = from + (text(form, "do") === "up" ? -1 : 1);
+  if (from < 0 || !order[to]) return { error: "It cannot move further." };
+  [order[from], order[to]] = [order[to], order[from]];
+  await Promise.all(order.map((slug, position) => db().from("categories").update({ position }).eq("slug", slug).throwOnError()));
+  showChanges("content", "stories");
+}
+
 export async function saveCategory(form: FormData): Promise<Answer> {
   await requireAdmin("categories");
-  const slug = text(form, "slug");
-  const move = { up: -1, down: 1 }[text(form, "do")];
-
-  if (move) {
-    const { data } = await db().from("categories").select("slug").order("position").order("slug").throwOnError();
-    const order = data.map((category) => category.slug);
-    const from = order.indexOf(slug);
-    if (from < 0 || !order[from + move]) return;
-    [order[from], order[from + move]] = [order[from + move], order[from]];
-    await Promise.all(order.map((slug, position) => db().from("categories").update({ position }).eq("slug", slug).throwOnError()));
-    return showChanges("content", "stories");
-  }
-
   const [name_en, name_bn] = [text(form, "name_en"), text(form, "name_bn")];
   if (!name_en || !name_bn) return { error: "Fill in both names." };
-  await db().from("categories").update({ name_en, name_bn, visible: isChecked(form, "visible") }).eq("slug", slug).throwOnError();
+  await db().from("categories").update({ name_en, name_bn, visible: isChecked(form, "visible") }).eq("slug", text(form, "slug")).throwOnError();
   showChanges("content", "stories");
-  return { message: "Saved." };
+  return { message: `${name_en} was saved.` };
 }
 
 export async function removeCategory(form: FormData): Promise<Answer> {
@@ -48,4 +47,5 @@ export async function removeCategory(form: FormData): Promise<Answer> {
   if (!new_slug || new_slug === old_slug) return { error: "Choose where its news should go." };
   await db().rpc("remove_category", { old_slug, new_slug }).throwOnError();
   showChanges("content", "stories");
+  return { message: "The category was deleted. Its news has moved." };
 }

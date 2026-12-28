@@ -1,34 +1,33 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/brand/torch.png" />
-    <img src="public/brand/moshal-logo.png" alt="MOŞAL logo: a burning torch" height="220" />
+    <img src="public/brand/moshal-logo.png" alt="MOŞAAL logo: a burning torch" height="220" />
   </picture>
 
-  <h1>MOŞAL · মশাল</h1>
+  <h1>MOŞAAL · মশাল</h1>
 
   <p>A news site in English and Bangla, covering Bangladesh and beyond.</p>
 </div>
 
-_Moşal_ (মশাল) means _torch_ in Bangla. The site looks like a printed newspaper: worn ink, paper grain and full-color photos, under a masthead with a live flame.
+_Moşaal_ (মশাল) means _torch_ in Bangla. The site looks like a printed newspaper: worn ink, paper grain and full-color photos, under a masthead with a live flame.
 
 ## Status
 
-The site is in development. The design and pages are finished, but some of what you see is a placeholder:
+The site is in development. The design and pages are finished, but some parts are not ready yet:
 
 | Part                           | Now                                     | Before launch                                                   |
 | ------------------------------ | --------------------------------------- | --------------------------------------------------------------- |
-| Articles and authors           | Invented examples                       | Real reporting, written in the dashboard                        |
 | Automatic news                 | Works; every portal starts switched off | Each outlet's terms of use checked, then its portal switched on |
 | News sources list              | Logos and links only                    | Limited to the outlets the site really uses                     |
 | Newsletter form                | Doesn't save addresses                  | Connected to a mailing list                                     |
-| Contact email and social links | Example addresses                       | Real accounts                                                   |
+| Phone number and social links  | Examples                                | The real number and accounts                                    |
 
 ## Features
 
 - Every page in English and Bangla, with a switch that keeps your place and remembers your choice in a cookie
 - Fourteen categories to start with, from politics to sports, entertainment, fashion, science, and art and literature, which you can rename, reorder, add to and delete
 - Home, section, article, author, about and contact pages
-- Search across all articles
+- Search across all news and articles
 - News from other outlets, fetched every 15 minutes: a page per story with its summary, the outlet's logo and a link to the original
 - Hot topics in Bangladesh and the world, found automatically or chosen by hand, and the newest headlines of each subject below them
 - A dashboard for the home page, news, articles, portals, categories and users
@@ -49,12 +48,13 @@ Open [localhost:3000](http://localhost:3000). It opens in English. Adding `/bn` 
 | Command         | What it does                                                                                        |
 | --------------- | --------------------------------------------------------------------------------------------------- |
 | `npm run dev`   | Starts the site and reloads as you edit                                                             |
+| `npm run kill:dev` | Stops this project's dev server, also one in the background                                     |
 | `npm run build` | Makes the production version                                                                        |
 | `npm run start` | Runs the production version                                                                         |
 | `npm run lint`  | Checks the code for mistakes                                                                        |
 | `npm test`      | Tests the feed reader, the home page rules, the charts' numbers, and the login and permission rules |
 
-Without further setup, the site shows its example articles. The dashboard and automatic news need the database described below.
+The site contains no example news: without the database described below, its pages are empty.
 
 ## Dashboard
 
@@ -62,17 +62,17 @@ The dashboard is at `/admin`:
 
 | Page                         | What you do there                                                                                                                   |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard                    | See the news per day, category and outlet, how all parts of the site work together, and the state of the database and photo storage |
+| Dashboard                    | See the numbers and graphs of the news per day, category and outlet, for all time or the dates you pick |
 | Home page                    | Choose what each block shows, by hand or automatically                                                                              |
 | Published, Drafts, Archived  | Preview fetched news, and publish, unpublish or archive it, one or many at a time. Its text can't be edited                         |
 | Hot topics                   | See what is found automatically, add your own topics, put them on top or hide them, and choose the subjects below them              |
-| News portals                 | Add, edit, switch off and delete the outlets that news comes from, and allow the whole text of an outlet                            |
+| News portals                 | Add, edit, switch off and delete the outlets that news comes from, or single categories of them, and allow the photos or the whole text of an outlet |
 | Articles, Authors            | Write articles in English, Bangla or both, with a photo                                                                             |
 | Categories                   | Add, rename, reorder and delete categories                                                                                          |
 | Users, Roles and permissions | Decide who may log in, and what they may change                                                                                     |
 | Settings                     | Turn automatic publishing on or off                                                                                                 |
 
-**The home page fills itself.** Each block shows its pinned news first. If automatic filling is on, news on hot topics takes the free places first, and then the newest news. Fetched news only appears in the hot topics and headlines blocks, because the photos belong to the outlets.
+**The home page fills itself.** Each block shows its pinned news first. If automatic filling is on, news on hot topics takes the free places first, and then the newest news. Stories with a photo go first, and no story appears twice. A fetched story without a photo shows its topic in large letters instead. An article of your own takes a free place in the blocks below the headlines for its first three days. After that, or at the top of the page, it only shows when you pin it. The example articles never show by themselves once there is fetched news.
 
 **Hot topics.** After every fetch, the site looks for names that at least three outlets put in their headlines within a day, separately for English and Bangla. Such a topic leaves by itself when it cools down. One that you add, change or hide stays that way until you change it again. Each of the two lists, Bangladesh and World, can be switched to your own topics only.
 
@@ -84,7 +84,9 @@ If the only owner forgets their password, delete their account in Supabase under
 
 ## Automatic news
 
-Every 15 minutes, the site reads the news feeds of the portals that are switched on. It publishes each story with the outlet's logo, the time, the summary from the feed and a link to the original. It never copies photos, or text from the outlet's pages. The front page is made anew right after each fetch, and one that a reader keeps open updates itself.
+Every 15 minutes, the site reads the news feeds of the portals that are switched on. It publishes each story with the outlet's logo, the time, the summary from the feed and a link to the original. It never copies text from the outlet's pages. The front page is made anew right after each fetch, and one that a reader keeps open updates itself.
+
+Many feeds contain photos. The site only shows them after you switch on "Photos" for that portal, which you may only do with the outlet's permission. Photos of news agencies such as Reuters or AFP may need the permission of the agency as well. The photos are not copied: readers load them from the servers of the outlets. Every photo names whom it is from; for your own articles, you fill that in under "Photo courtesy".
 
 Some feeds contain the whole text. The site only saves and shows it after you switch on "Whole text" for that portal, which you may only do with the outlet's permission. Switching it off erases those texts.
 
@@ -92,7 +94,7 @@ While automatic publishing is off, new headlines wait in Drafts. Published news 
 
 A story goes into the category of its portal. If that is Bangladesh or World, and the story's address names a subject, as in `/entertainment/…`, it goes there instead.
 
-If a portal stops working, the dashboard shows the reason. Some sites refuse automatic readers, and the site respects that.
+If a portal stops working, the News portals page shows the reason. Some sites refuse automatic readers, and the site respects that.
 
 ## Set up the database
 
@@ -129,7 +131,7 @@ If a portal stops working, the dashboard shows the reason. Some sites refuse aut
 | `src/components/layouts/`           | Header, menu and footer, for the site and the dashboard                                      |
 | `src/components/shared/`            | Slider, article rows, torch, and the dashboard's forms, tables and charts                    |
 | `src/data/dictionary.ts`            | All interface text, in both languages                                                        |
-| `src/data/articles.ts`, `bodies.ts` | Example articles and authors, copied to the database when the first owner is made            |
+| `src/data/starter.ts`               | Categories and home page blocks that a new site starts with                                  |
 | `src/data/sources.ts`               | News outlets listed on the home page, with their logos                                       |
 | `src/data/common-words.ts`          | Words that can never be a hot topic                                                          |
 | `public/brand/`                     | Logo files, described in [docs/moshal-logo.md](docs/moshal-logo.md)                          |

@@ -11,7 +11,7 @@ test("reads RSS, newest story first", () => {
   const feed = parseFeed(rss(item("Old", "/old", "Sun, 27 Dec 2026 10:00:00 GMT") + item("New", "/new")), base);
   assert.equal(feed?.name, "Example News");
   assert.deepEqual(feed?.stories.map(({ title }) => title), ["New", "Old"]);
-  assert.deepEqual(feed?.stories[0], { title: "New", url: "https://news.example/new", publishedAt: "2026-12-28T10:00:00.000Z", summary: "", body: "" });
+  assert.deepEqual(feed?.stories[0], { title: "New", url: "https://news.example/new", publishedAt: "2026-12-28T10:00:00.000Z", summary: "", body: "", image: "" });
 });
 
 test("reads RDF, Atom and news sitemaps", () => {
@@ -48,6 +48,7 @@ test("leaves out what feeds and agencies put around a text", () => {
   assert.equal(summary("PARIS, France, Dec 28, 2026 (BSS/AFP) - Macron spoke."), "Macron spoke.");
   assert.equal(summary("ঢাকা, ২৮ ডিসেম্বর, ২০২৬ (বাসস) : তিনি বলেন।"), "তিনি বলেন।");
   assert.equal(summary("তিনি এ কথা জানান। এতে বলা হয়,... বিস্তারিত"), "তিনি এ কথা জানান। এতে বলা হয়…");
+  assert.equal(summary("No one was hurt in the incident Details"), "No one was hurt in the incident");
   assert.equal(summary("In Dhaka, on Dec 28, 2026 - the day it opened - people came."), "In Dhaka, on Dec 28, 2026 - the day it opened - people came.");
 });
 
@@ -79,4 +80,18 @@ test("follows robots.txt", () => {
 test("knows addresses inside a private network", () => {
   for (const address of ["127.0.0.1", "10.1.2.3", "192.168.1.1", "169.254.169.254", "::1", "fd00::1", "::ffff:127.0.0.1"]) assert.equal(isInternal(address), true, address);
   for (const address of ["1.1.1.1", "151.101.0.81", "2606:4700::1111"]) assert.equal(isInternal(address), false, address);
+});
+
+test("finds the photo of a story, the largest one, and never a sound file", () => {
+  const image = (inner: string) => first(rss(item("A", "/a").replace("</item>", `${inner}</item>`)))?.image;
+  assert.equal(image('<media:content width="140" url="https://a.example/s.jpg"/><media:content width="700" url="https://a.example/l.jpg?a=1&amp;b=2"/>'), "https://a.example/l.jpg?a=1&b=2");
+  assert.equal(image('<media:group><media:content medium="video" url="https://a.example/v.mp4"/><media:content medium="image" url="/i.jpg"/></media:group>'), "https://news.example/i.jpg");
+  assert.equal(image('<enclosure url="https://a.example/a.mp3" type="audio/mpeg"/><enclosure url="http://a.example/a.jpg" type="image/jpeg"/>'), "https://a.example/a.jpg");
+  assert.equal(image('<description><![CDATA[<img width="150" src="https://a.example/h.jpg?a=1&amp;b=2"> Text]]></description>'), "https://a.example/h.jpg?a=1&b=2");
+  assert.equal(image('<enclosure url="https://a.example/a.gif" type="image/jpeg" length="11701729"/>'), "");
+  assert.equal(image('<enclosure url="https://substackcdn.com/image/fetch/$s_!y!,f_auto,q_auto:good/https%3A%2F%2Fa.jpg" type="image/jpeg" length="0"/>'), "https://substackcdn.com/image/fetch/$s_!y!,w_1456,c_limit,f_auto,q_auto:good/https%3A%2F%2Fa.jpg");
+  assert.equal(image('<description><![CDATA[<img src="javascript:alert(1)"> Text]]></description>'), "");
+  assert.equal(image('<media:thumbnail width="240" url="https://ichef.bbci.co.uk/ace/standard/240/x/240/y.jpg"/>'), "https://ichef.bbci.co.uk/ace/standard/1024/x/240/y.jpg");
+  assert.equal(image('<media:content url="https://www.tbsnews.net/sites/default/files/styles/big_1/public/images/a.jpg"/>'), "https://www.tbsnews.net/sites/default/files/styles/very_big_1/public/images/a.jpg");
+  assert.equal(first(`<urlset><url><loc>https://a.example/2</loc><news:news><news:title>A</news:title><news:publication_date>2026-12-28T10:00:00Z</news:publication_date></news:news><image:image><image:loc>https://a.example/m.jpg</image:loc></image:image></url></urlset>`)?.image, "https://a.example/m.jpg");
 });

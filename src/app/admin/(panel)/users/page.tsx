@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ActionButton, ActionForm, ActionSwitch } from "@/components/shared/ActionForm";
-import { AddDialog } from "@/components/shared/AdminDialog";
+import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
+import { DialogButton } from "@/components/shared/AdminDialog";
 import { Badge, field, fieldLabel, Table, time } from "@/components/shared/AdminUi";
 import { adminColumns, requireAdmin, type Admin } from "@/lib/admins";
 import { db } from "@/lib/db";
@@ -28,10 +28,9 @@ export default async function UsersPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-2xl text-sm text-muted">New users get a temporary password from you, and choose their own when they first log in. What each role may change is set under Roles and permissions.</p>
-        <AddDialog title="Add user">
-          <ActionForm action={addUser} clear>
+      <div className="flex justify-end">
+        <DialogButton title="Add user">
+          <ActionForm action={addUser}>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className={fieldLabel}>
                 Name
@@ -48,14 +47,9 @@ export default async function UsersPage() {
                 <input type="email" name="email" required autoComplete="off" className={field} />
               </label>
             </div>
-            <div className="mt-5 flex items-center gap-4">
-              <ActionButton look="primary">Add user</ActionButton>
-              <button type="button" data-close className="cursor-pointer text-sm underline underline-offset-4">
-                Close
-              </button>
-            </div>
+            <FormButtons>Add user</FormButtons>
           </ActionForm>
-        </AddDialog>
+        </DialogButton>
       </div>
 
       <Table head={["User", "Role", "Can log in", ""]}>
@@ -71,25 +65,12 @@ export default async function UsersPage() {
                   <span>
                     <span className="font-medium">{user.name}</span> {user.id === me.id && <span className="text-muted">(you)</span>}
                     <span className="block text-muted">{user.email}</span>
-                    <span className="block text-muted">Added {time(user.created_at)}</span>
                     {!user.active ? <Badge tone="bad">Blocked</Badge> : user.must_change_password && <Badge tone="wait">Has not chosen a password yet</Badge>}
                   </span>
                 </span>
               </td>
-              <td className="min-w-52">
-                {isEditable ? (
-                  <ActionForm action={changeUser} className="flex flex-wrap gap-2">
-                    <input type="hidden" name="id" value={user.id} />
-                    <select name="role" aria-label={`Role of ${user.name}`} defaultValue={user.role.id} className={`${field} mt-0! w-auto! py-1.5!`}>
-                      {options}
-                    </select>
-                    <ActionButton name="do" value="role" aria-label={`Save the role of ${user.name}`}>
-                      Save
-                    </ActionButton>
-                  </ActionForm>
-                ) : (
-                  <span className="block py-1.5">{user.role.name}</span>
-                )}
+              <td>
+                <span className="block py-1.5">{user.role.name}</span>
               </td>
               <td className="min-w-32">
                 {isEditable ? (
@@ -100,18 +81,41 @@ export default async function UsersPage() {
                 ) : (
                   <span className="block py-1.5">{user.active ? "Yes" : "No"}</span>
                 )}
+                <span className="block text-muted">Added {time(user.created_at)}</span>
               </td>
               <td>
                 {isEditable && (
-                  <ActionForm action={changeUser} className="ml-auto flex w-72 flex-wrap justify-end gap-2">
-                    <input type="hidden" name="id" value={user.id} />
-                    <ActionButton name="do" value="password" aria-label={`New password for ${user.name}`} question={`Make a new temporary password for ${user.name}? They are logged out everywhere.`}>
-                      New password
-                    </ActionButton>
-                    <ActionButton look="danger" name="do" value="remove" aria-label={`Remove ${user.name}`} question={`Remove ${user.name}? Their articles stay. This cannot be undone.`}>
-                      Remove
-                    </ActionButton>
-                  </ActionForm>
+                  <div className="ml-auto flex w-80 flex-wrap justify-end gap-2">
+                    <DialogButton title={`Edit ${user.name}`} name="Edit" look="plain">
+                      <ActionForm action={changeUser}>
+                        <input type="hidden" name="id" value={user.id} />
+                        <label className={fieldLabel}>
+                          Role
+                          <select name="role" defaultValue={user.role.id} className={field}>
+                            {options}
+                          </select>
+                        </label>
+                        <FormButtons name="do" value="role">
+                          Save changes
+                        </FormButtons>
+                      </ActionForm>
+                    </DialogButton>
+                    <DialogButton title={`New password for ${user.name}`} name="New password" look="plain">
+                      <ActionForm action={changeUser}>
+                        <input type="hidden" name="id" value={user.id} />
+                        <p className="text-sm">This makes a new temporary password. {user.name} is logged out everywhere.</p>
+                        <FormButtons name="do" value="password">
+                          Make new password
+                        </FormButtons>
+                      </ActionForm>
+                    </DialogButton>
+                    <ActionForm action={changeUser} className="contents">
+                      <input type="hidden" name="id" value={user.id} />
+                      <ActionButton look="danger" name="do" value="remove" aria-label={`Remove ${user.name}`} question={`Remove ${user.name}? Their articles stay. This cannot be undone.`}>
+                        Remove
+                      </ActionButton>
+                    </ActionForm>
+                  </div>
                 )}
               </td>
             </tr>

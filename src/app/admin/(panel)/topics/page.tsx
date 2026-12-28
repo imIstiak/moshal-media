@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionButton, ActionForm, ActionSwitch } from "@/components/shared/ActionForm";
+import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
 import { Badge, Empty, field, fieldLabel, Table } from "@/components/shared/AdminUi";
-import { AddDialog, EditDialog } from "@/components/shared/AdminDialog";
+import { DialogButton, EditDialog } from "@/components/shared/AdminDialog";
 import { dictionary, locales } from "@/data/dictionary";
 import { requireAdmin } from "@/lib/admins";
 import { getCategories, getHome } from "@/lib/content";
@@ -48,69 +48,49 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-2xl text-sm text-muted">
-          News on these topics comes first on the home page: in the Hot topics block, and in the free places of the other blocks. Pinned news always stays before it. You can change this per block under{" "}
-          <Link href="/admin/home" className="underline underline-offset-4">
-            Home page
-          </Link>
-          .
-        </p>
-        {isEditor && (
-          <AddDialog title="Add a topic">
-            <ActionForm action={saveTopic} clear>
-              <TopicFields />
-              <ActionButton look="primary" className="mt-5">
-                Add topic
-              </ActionButton>
-            </ActionForm>
-          </AddDialog>
-        )}
-      </div>
       {isEditor && edited && (
         <EditDialog key={edited.id} title={`Edit ${edited.name_en || edited.name_bn}`} back="/admin/topics">
           <ActionForm action={saveTopic}>
             <input type="hidden" name="id" value={edited.id} />
             <TopicFields topic={edited} />
-            <div className="mt-5 flex items-center gap-4">
-              <ActionButton look="primary">Save changes</ActionButton>
-              <button type="button" data-close className="cursor-pointer text-sm underline underline-offset-4">
-                Cancel
-              </button>
-            </div>
+            <FormButtons>Save changes</FormButtons>
           </ActionForm>
         </EditDialog>
       )}
 
-      {scopes.map((scope) => {
+      {scopes.map((scope, i) => {
         const isAuto = settings[`auto_${scope}`];
         const list = inOrder(topics.filter((topic) => topic.scope === scope)).sort((a, b) => Number(a.hidden) - Number(b.hidden));
         return (
           <section key={scope}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">{lists[scope]}</h2>
-                <p className="mt-1 max-w-2xl text-sm text-muted">
-                  {isAuto
-                    ? "Every 15 minutes, names that several news outlets use at once are added, and those that cooled down leave. Topics that you add or change stay until you remove them."
-                    : "Only the topics that you add yourself are used."}
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">{lists[scope]}</h2>
               {isEditor ? (
-                <ActionForm action={switchAutomatic}>
-                  <input type="hidden" name="scope" value={scope} />
-                  <input type="hidden" name="on" value={String(!isAuto)} />
-                  <ActionSwitch on={isAuto} aria-label={`Find topics automatically: ${lists[scope]}`}>
-                    Find topics automatically
-                  </ActionSwitch>
-                </ActionForm>
+                <div className="flex flex-wrap items-center gap-3">
+                  <ActionForm action={switchAutomatic}>
+                    <input type="hidden" name="scope" value={scope} />
+                    <input type="hidden" name="on" value={String(!isAuto)} />
+                    <ActionSwitch on={isAuto} aria-label={`Find topics automatically: ${lists[scope]}`}>
+                      Find topics automatically
+                    </ActionSwitch>
+                  </ActionForm>
+                  {/* One button for both lists: its form asks for the list. */}
+                  {i === 0 && (
+                    <DialogButton title="Add a topic">
+                      <ActionForm action={saveTopic}>
+                        <TopicFields />
+                        <FormButtons>Add topic</FormButtons>
+                      </ActionForm>
+                    </DialogButton>
+                  )}
+                </div>
               ) : (
                 <Badge tone={isAuto ? "good" : "off"}>{isAuto ? "Automatic" : "By hand"}</Badge>
               )}
             </div>
             <div className="mt-3">
               {list.length === 0 ? (
-                <Empty>No topics yet.{isAuto && " They appear when several outlets write about the same name."}</Empty>
+                <Empty>No topics yet.</Empty>
               ) : (
                 <ActionForm action={changeTopic}>
                   <Table head={["Topic", "Keywords", "In the last day", "Chosen", "Home page", ""]}>
@@ -179,17 +159,6 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
 
       <section>
         <h2 className="text-lg font-semibold">{lists.subjects}</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          These stand below the two lists, each with its newest headlines, from different outlets where possible. Names in their news are left out of the automatic search above. To add a subject, make a{" "}
-          <Link href="/admin/categories" className="underline underline-offset-4">
-            category
-          </Link>{" "}
-          and give it a feed under{" "}
-          <Link href="/admin/portals" className="underline underline-offset-4">
-            News portals
-          </Link>
-          .
-        </p>
         <div className="mt-3">
           <Table head={["Topic", "In the last day", "Readers see it in", "On the home page"]}>
             {subjects.map(({ slug, name, name_bn, onHome, today }) => (
@@ -231,7 +200,6 @@ export default async function TopicsPage({ searchParams }: PageProps<"/admin/top
 
 const TopicFields = ({ topic }: { topic?: Topic }) => (
   <div className="grid gap-4 sm:grid-cols-2">
-    <p className="text-sm text-muted sm:col-span-2">A headline belongs to the topic when it contains one of the keywords. Word endings are found too: “Iran” also finds “Iranian”. Without keywords, the name is used.</p>
     <label className={`sm:col-span-2 ${fieldLabel}`}>
       List
       <select name="scope" defaultValue={topic?.scope} className={`${field} sm:w-1/2!`}>

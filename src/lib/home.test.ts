@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BlockKey, HomeBlock } from "../data/home.ts";
-import { fillBlocks, fillTopics, mixOutlets } from "./home.ts";
+import { fillBlocks, fillTopics, mixOutlets, pickLeads } from "./home.ts";
 
 const articles = ["w1 world", "s1 sports", "w2 world", "h1 health", "w3 world", "s2 sports"].map((line) => {
   const [slug, section] = line.split(" ");
@@ -52,4 +52,18 @@ test("the hot topics block fills its lists and subjects without repeating a head
 test("a list starts with one story of each outlet, the newest first", () => {
   const stories = ["www.a.com/1", "a.com/2", "b.com/3", "a.com/4", "c.com/5"].map((path) => ({ url: `https://${path}` }));
   assert.equal(mixOutlets(stories).map(({ url }) => url.at(-1)).join(""), "13524");
+});
+
+test("the top of the page takes one story of each topic, with a summary and from different outlets if possible", () => {
+  const story = (line: string) => {
+    const [id, outlet, summary = ""] = line.split(" ");
+    return { id: Number(id), url: `https://${outlet}/${id}`, summary };
+  };
+  const group = (name: string, ...lines: string[]) => ({ name, stories: lines.map(story) });
+  const groups = [group("a", "1 x.com", "2 x.com told"), group("b", "3 x.com told", "2 x.com told", "4 y.com told"), group("c", "5 x.com told"), group("d", "2 x.com told"), group("e", "6 z.com")];
+  const pick = (count: number, ...used: number[]) => pickLeads(groups, count, new Set(used)).map(({ name, story }) => name + story.id).join(" ");
+  assert.equal(pick(9), "a2 b4 c5 e6");
+  assert.equal(pick(2), "a2 b4");
+  // "a", "b" and "d" have a story on the page already, so the others go first.
+  assert.equal(pick(3, 2), "c5 e6 a1");
 });

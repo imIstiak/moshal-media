@@ -4,9 +4,8 @@ import { SideMenu } from "@/components/layouts/SideMenu";
 import { Modal } from "@/components/shared/Modal";
 import { SidebarList } from "@/components/shared/SidebarList";
 import { TorchMark } from "@/components/shared/TorchMark";
-import type { Article } from "@/data/articles";
 import { dictionary, type Locale } from "@/data/dictionary";
-import type { Category } from "@/lib/content";
+import type { Category, Lead } from "@/lib/content";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -56,7 +55,7 @@ type HeaderProps = {
     locale: Locale;
     categories: Category[];
     /** The two stories beside the flame. */
-    teasers: Article[];
+    teasers: Lead[];
 };
 
 export const Header = ({ locale, categories, teasers }: HeaderProps) => {
@@ -67,15 +66,16 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
     const [query, setQuery] = useState("");
     const name = useRef<HTMLAnchorElement>(null);
 
-    const [found, setFound] = useState<{ text: string; articles: Article[] } | null>(null);
+    const [found, setFound] = useState<{ text: string; articles: Lead[] } | null>(null);
     const text = query.trim();
 
-    const [leftTeaser, rightTeaser] = teasers.map(({ href, title, excerpt }) => (
+    const [leftTeaser, rightTeaser] = teasers.map(({ href, title, excerpt, byline, poster }) => (
         <Link key={href} href={href} className="group max-w-80 text-center text-balance">
-            <span className="block text-muted">{excerpt}</span>
+            <span className="line-clamp-3 text-muted">{excerpt}</span>
             <span className="teaser mt-3 block text-[26px] text-balance lg:text-[32px]">
                 <span className="highlight">{title}</span>
             </span>
+            {poster && <span className="mt-3 block text-sm text-muted">{byline}</span>}
         </Link>
     ));
 

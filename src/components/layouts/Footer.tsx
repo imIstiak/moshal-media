@@ -39,8 +39,8 @@ const socials = [
 
 export const Footer = ({ locale, categories }: { locale: Locale; categories: Category[] }) => {
     const t = dictionary[locale];
-    const [message, setMessage] = useState<string | null>(null);
-    const closeToast = useCallback(() => setMessage(null), []);
+    const [toast, setToast] = useState<{ text: string } | null>(null);
+    const closeToast = useCallback(() => setToast(null), []);
 
     const links = (base: string, names: string[][]) =>
         names.map(([slug, name]) => (
@@ -98,7 +98,7 @@ export const Footer = ({ locale, categories }: { locale: Locale; categories: Cat
                         onSubmit={(event) => {
                             event.preventDefault();
                             // shortcut: no mailing list is connected and the address is discarded, wire this up before launch.
-                            setMessage(t.footer.subscribeReply);
+                            setToast({ text: t.footer.subscribeReply });
                             event.currentTarget.reset();
                         }}
                     >
@@ -118,7 +118,7 @@ export const Footer = ({ locale, categories }: { locale: Locale; categories: Cat
 
                 <p className="py-8 text-center text-sm text-muted">{t.footer.rights}</p>
             </div>
-            <Toast message={message} onClose={closeToast} />
+            <Toast toast={toast} onClose={closeToast} />
         </footer>
     )
 }

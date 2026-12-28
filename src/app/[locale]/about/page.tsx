@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { photo } from "@/data/articles";
+import { Courtesy } from "@/components/shared/Courtesy";
 import { dictionary, hasLocale } from "@/data/dictionary";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/about">): Promise<Metadata> {
@@ -23,13 +23,14 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
       </header>
       <div className="relative aspect-3/2 lg:aspect-21/9">
         <Image
-          src={photo("1504711434969-e33886168f5c")}
+          src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1600&q=60&auto=format"
           alt=""
           fill
           preload
           sizes="(min-width: 1280px) 1200px, 100vw"
           className="object-cover"
         />
+        <Courtesy>{dictionary[locale].courtesy("Unsplash")}</Courtesy>
       </div>
       <div className="grid border-b-3 border-double md:grid-cols-3 md:divide-x max-md:divide-y">
         {t.columns.map(({ title, text }) => (

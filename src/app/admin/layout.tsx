@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { fonts } from "../fonts";
 import "../globals.css";
 
-export const metadata: Metadata = { title: { default: "MOŞAL admin", template: "%s | MOŞAAL admin" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "MOŞAAL admin", template: "%s | MOŞAAL admin" }, robots: { index: false } };
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "kill:dev": "pkill -f \"$PWD/node_modules/.bin/next dev\" || echo 'No dev server is running.'",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test src/lib/*.test.ts"

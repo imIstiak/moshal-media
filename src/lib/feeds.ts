@@ -4,8 +4,11 @@ import { BlockList } from "node:net";
 
 /** Reads news feeds from the open internet. Everything that comes in here is untrusted. */
 
-/** `body` is only there when the feed has more than the summary. Both are plain text with an empty line between paragraphs. */
-export type FeedStory = { title: string; url: string; publishedAt: string; summary: string; body: string };
+/**
+ * `body` is only there when the feed has more than the summary. Both are plain text with an empty line between paragraphs.
+ * `image` is the address of the photo, or empty.
+ */
+export type FeedStory = { title: string; url: string; publishedAt: string; summary: string; body: string; image: string };
 
 const AGENT = "NewsFeedReader";
 const TIMEOUT = 10_000;
@@ -14,6 +17,7 @@ const MAX_REDIRECTS = 5;
 const NEWEST = 50;
 const MAX_SUMMARY = 500;
 const MAX_BODY = 30_000;
+const MAX_PHOTO = 2_000_000;
 const MAX_AGE = 3 * 24 * 60 * 60 * 1000;
 
 // Addresses inside a private network, which a feed address must never reach.
@@ -148,7 +152,7 @@ const cleanTitle = (value: unknown) =>
     .replace(/^বাসস( \S{1,20}?)? ?[-–] ?[০-৯]+ ?:? ?(?=\S)/, "")
     .slice(0, 300);
 
-/** Turns the HTML of a feed into plain paragraphs. Photos stay behind: they are not ours. */
+/** Turns the HTML of a feed into plain paragraphs. */
 const toPlain = (value: unknown) =>
   withoutTags(
     text(value)
@@ -164,6 +168,7 @@ const toPlain = (value: unknown) =>
     .replace(/^[\s–—-]+/, "")
     // The links to the rest that some feeds put at the end.
     .replace(/(Continue reading\.*|Read more\.*|বিস্তারিত|The post .{1,300} appeared first on .{1,100}\.?)\s*$/i, "")
+    .replace(/ Details\s*$/, "")
     .replace(/[,\s]*\.{3}\s*$/, "…")
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
@@ -197,6 +202,30 @@ const toLink = (value: unknown, base: string) => {
 
 type Node = Record<string, unknown>;
 const list = (value: unknown) => (Array.isArray(value) ? (value as Node[]) : []);
+/** Tags that may be there once or several times. */
+const nodes = (value: unknown) => [value].flat().filter((node) => typeof node === "object" && node !== null) as Node[];
+
+/** The address of a story's photo: the largest in the tags that feeds have for it, or else the first in its HTML. */
+const toImage = (item: Node, html: string, base: string) => {
+  const tags = (name: string) => [item, ...nodes(item["media:group"])].flatMap((node) => nodes(node[name]));
+  // Readers load it from there as it is, and an animation can have 12 MB.
+  const isPhoto = (tag: Node) => /^image/.test(String(tag["@medium"] ?? tag["@type"] ?? "image")) && Number(tag["@length"] ?? tag["@fileSize"] ?? 0) < MAX_PHOTO;
+  const largest = (name: string) => tags(name).filter(isPhoto).toSorted((a, b) => Number(b["@width"] ?? 0) - Number(a["@width"] ?? 0))[0]?.["@url"];
+  const found =
+    largest("media:content") ??
+    largest("enclosure") ??
+    tags("image:image")[0]?.["image:loc"] ??
+    largest("media:thumbnail") ??
+    decode(/<img\b[^>]{0,2000}?\ssrc=["']?([^"'\s>]+)/i.exec(html)?.[1] ?? "");
+
+  return (found && toLink(found, base) || "")
+    .replace(/^http:/, "https:")
+    // Some systems put a small copy or the original in the feed, and have the same photo in the size for a page.
+    .replace(/(?<=^https:\/\/ichef\.bbci\.co\.uk\/ace\/standard\/)240(?=\/)/, "1024")
+    .replace(/(?<=\/contents\/cache\/images\/)300x300x1(?=\/)/, "1100x618x1")
+    .replace(/(?<=^https:\/\/www\.tbsnews\.net\/sites\/default\/files\/styles\/)big_1(?=\/)/, "very_big_1")
+    .replace(/(?<=^https:\/\/substackcdn\.com\/image\/fetch\/[^/]*,)(?=f_auto,)/, "w_1456,c_limit,");
+};
 
 /** Reads RSS, RDF, Atom and Google News sitemaps. Returns null when the text is none of them. */
 export const parseFeed = (xml: string, base: string): { name: string; stories: FeedStory[] } | null => {
@@ -210,6 +239,7 @@ export const parseFeed = (xml: string, base: string): { name: string; stories: F
   const channel = root.rss?.channel ?? root["rdf:RDF"]?.channel;
   const raw = [
     ...list(root.rss?.channel?.item ?? root["rdf:RDF"]?.item).map((item) => ({
+      item,
       title: item.title,
       link: list(item.link)[0] ?? item.guid,
       date: item.pubDate ?? item["dc:date"],
@@ -217,6 +247,7 @@ export const parseFeed = (xml: string, base: string): { name: string; stories: F
       long: item["content:encoded"],
     })),
     ...list(root.feed?.entry).map((entry) => ({
+      item: entry,
       title: entry.title,
       link: (list(entry.link).find((link) => (link["@rel"] ?? "alternate") === "alternate") ?? {})["@href"],
       date: entry.published ?? entry.updated,
@@ -227,16 +258,17 @@ export const parseFeed = (xml: string, base: string): { name: string; stories: F
       .filter((entry) => entry["news:news"])
       .map((entry) => {
         const news = entry["news:news"] as Node;
-        return { title: news["news:title"], link: entry.loc, date: news["news:publication_date"], short: "", long: "" };
+        return { item: entry, title: news["news:title"], link: entry.loc, date: news["news:publication_date"], short: "", long: "" };
       }),
   ];
   if (!channel && !root.feed && !raw.length) return null;
 
-  const stories = raw.flatMap(({ title, link, date, short, long }) => {
+  const stories = raw.flatMap(({ item, title, link, date, short, long }) => {
     const texts = [toPlain(short), toPlain(long)];
     const summary = toSummary(texts[0] || texts[1]);
     const body = texts[0].length > texts[1].length ? texts[0] : texts[1];
-    const story = { title: cleanTitle(title), url: toLink(link, base), publishedAt: toDate(date), summary, body: body.length > MAX_SUMMARY ? body : "" };
+    const image = toImage(item, text(long) + text(short), base);
+    const story = { title: cleanTitle(title), url: toLink(link, base), publishedAt: toDate(date), summary, body: body.length > MAX_SUMMARY ? body : "", image };
     // Without a date we could be passing off an old story as news.
     return story.title && story.url && story.publishedAt ? [story as FeedStory] : [];
   });

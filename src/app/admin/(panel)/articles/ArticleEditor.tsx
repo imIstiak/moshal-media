@@ -1,19 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ActionButton, ActionForm } from "@/components/shared/ActionForm";
+import { EditDialog } from "@/components/shared/AdminDialog";
 import { Badge, Card, Empty, field, fieldLabel, statuses, time } from "@/components/shared/AdminUi";
 import { dictionary, locales } from "@/data/dictionary";
-import { requireAdmin } from "@/lib/admins";
 import { getCategories, photoUrl, type Texts } from "@/lib/content";
 import { db, type Status } from "@/lib/db";
-import { can } from "@/lib/permissions";
-import { deleteArticle, saveArticle } from "../actions";
-import { PhotoField } from "../PhotoField";
-
-export const metadata: Metadata = { title: "Edit article" };
-// Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
-export const instant = false;
+import { deleteArticle, saveArticle } from "./actions";
+import { PhotoField } from "./PhotoField";
 
 type Row = Texts & {
   id: number;
@@ -22,45 +15,48 @@ type Row = Texts & {
   section: string;
   author_id: number;
   image: string;
+  credit: string;
   published_at: string | null;
   updated_at: string;
 };
 
-const columns = "id, slug, status, section, author_id, image, published_at, updated_at, title_en, title_bn, excerpt_en, excerpt_bn, alt_en, alt_bn, body_en, body_bn";
+const columns = "id, slug, status, section, author_id, image, credit, published_at, updated_at, title_en, title_bn, excerpt_en, excerpt_bn, alt_en, alt_bn, body_en, body_bn";
 
-export default async function ArticleEditorPage({ params }: PageProps<"/admin/articles/[id]">) {
-  const [{ role }, { id }] = await Promise.all([requireAdmin(), params]);
-  const isNew = id === "new";
-  if (!isNew && !Number(id)) notFound();
+type ArticleEditorProps = {
+  /** The number of the article, or "new". */
+  id: string;
+  /** The address of the list behind it. */
+  back: string;
+  isEditor: boolean;
+};
 
+/** One article in a modal, to write, read or change it. */
+export const ArticleEditor = async ({ id, back, isEditor }: ArticleEditorProps) => {
   const [{ data: article }, { data: authors }, categories] = await Promise.all([
     db().from("articles").select(columns).eq("id", Number(id) || 0).maybeSingle().overrideTypes<Row, { merge: false }>().throwOnError(),
     db().from("authors").select("id, name_en").order("name_en").throwOnError(),
     getCategories("en"),
   ]);
-  if (!isNew && !article) notFound();
+  if (!article && (id !== "new" || !isEditor)) return null;
   if (!authors.length)
     return (
-      <Empty>
-        An article needs an author.{" "}
-        <Link href="/admin/authors" className="underline underline-offset-4">
-          Add an author first
-        </Link>
-        .
-      </Empty>
+      <EditDialog title="Write an article" back={back}>
+        <Empty>
+          An article needs an author.{" "}
+          <Link href="/admin/authors" className="underline underline-offset-4">
+            Add an author first
+          </Link>
+          .
+        </Empty>
+      </EditDialog>
     );
 
-  const isEditor = can(role, "articles");
   const status = article?.status ?? "draft";
 
   return (
-    // The key gives a new article an empty form when moving here from another one.
-    <div key={id} className="space-y-4">
-      <p className="flex flex-wrap items-center gap-3 text-sm text-muted">
-        <Link href={`/admin/articles?status=${status}`} className="underline underline-offset-4">
-          ← All articles
-        </Link>
-        <Badge tone={statuses[status].tone}>{isNew ? "New" : statuses[status].name}</Badge>
+    <EditDialog title={article ? "Edit article" : "Write an article"} back={back} width="max-w-6xl">
+      <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted">
+        <Badge tone={statuses[status].tone}>{article ? statuses[status].name : "New"}</Badge>
         {article && <span>Last change: {time(article.updated_at)}</span>}
         {status === "published" && article && (
           <a href={`/articles/${article.slug}`} target="_blank" className="underline underline-offset-4">
@@ -79,22 +75,22 @@ export default async function ArticleEditorPage({ params }: PageProps<"/admin/ar
         <fieldset disabled={!isEditor} className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]">
           <div className="grid gap-6">
             {locales.map((locale) => (
-              <Card key={locale} title={dictionary[locale].language} text="Leave all four fields empty if the article is not written in this language.">
+              <Card key={locale} title={dictionary[locale].language}>
                 <div className="space-y-4" lang={locale}>
                   <label className={fieldLabel}>
                     <span lang="en">Headline</span>
                     <input name={`title_${locale}`} maxLength={200} defaultValue={article?.[`title_${locale}`]} className={`${field} text-lg! font-semibold!`} />
                   </label>
                   <label className={fieldLabel}>
-                    <span lang="en">Summary, shown in lists and under the headline</span>
+                    <span lang="en">Summary</span>
                     <textarea name={`excerpt_${locale}`} rows={3} maxLength={600} defaultValue={article?.[`excerpt_${locale}`]} className={field} />
                   </label>
                   <label className={fieldLabel}>
-                    <span lang="en">Text. An empty line starts a new paragraph.</span>
-                    <textarea name={`body_${locale}`} rows={14} defaultValue={article?.[`body_${locale}`]} className={`${field} text-base! leading-relaxed`} />
+                    <span lang="en">Text</span>
+                    <textarea name={`body_${locale}`} rows={14} placeholder="An empty line starts a new paragraph" defaultValue={article?.[`body_${locale}`]} className={`${field} text-base! leading-relaxed`} />
                   </label>
                   <label className={fieldLabel}>
-                    <span lang="en">Photo description, read aloud to people who cannot see the photo</span>
+                    <span lang="en">Photo description</span>
                     <input name={`alt_${locale}`} maxLength={300} defaultValue={article?.[`alt_${locale}`]} className={field} />
                   </label>
                 </div>
@@ -102,10 +98,14 @@ export default async function ArticleEditorPage({ params }: PageProps<"/admin/ar
             ))}
           </div>
 
-          <div className="space-y-6 xl:sticky xl:top-22">
+          <div className="space-y-6 xl:sticky xl:top-0">
             <Card title="Details">
               <div className="space-y-4">
                 <PhotoField current={article?.image ? photoUrl(article.image) : undefined} disabled={!isEditor} />
+                <label className={fieldLabel}>
+                  Photo courtesy
+                  <input name="credit" maxLength={100} placeholder="Photographer, agency or website" defaultValue={article?.credit} className={field} />
+                </label>
                 <label className={fieldLabel}>
                   Category
                   <select name="section" defaultValue={article?.section} className={field}>
@@ -144,7 +144,7 @@ export default async function ArticleEditorPage({ params }: PageProps<"/admin/ar
                     Move to drafts
                   </ActionButton>
                 )}
-                {status !== "archived" && !isNew && (
+                {status !== "archived" && article && (
                   <ActionButton name="status" value="archived" className="px-4! py-2!">
                     Archive
                   </ActionButton>
@@ -156,13 +156,13 @@ export default async function ArticleEditorPage({ params }: PageProps<"/admin/ar
       </ActionForm>
 
       {article && isEditor && (
-        <ActionForm action={deleteArticle}>
+        <ActionForm action={deleteArticle} className="mt-6 border-t border-black/10 pt-5">
           <input type="hidden" name="id" value={article.id} />
           <ActionButton look="danger" question="Delete this article and its photo? This cannot be undone.">
             Delete article
           </ActionButton>
         </ActionForm>
       )}
-    </div>
+    </EditDialog>
   );
-}
+};

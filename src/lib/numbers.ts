@@ -5,8 +5,3 @@ export const axisSteps = (highest: number) => {
   const step = [1, 2, 5, 10].map((times) => times * power).find((step) => step >= rough)!;
   return Array.from({ length: Math.ceil(Math.max(highest, 1) / step) + 1 }, (_, i) => i * step);
 };
-
-export const fileSize = (bytes: number) => {
-  const [unit, name] = bytes >= 1e9 ? [1e9, "GB"] : bytes >= 1e6 ? [1e6, "MB"] : [1e3, "KB"];
-  return `${(bytes / Number(unit)).toLocaleString("en", { maximumFractionDigits: bytes >= 1e6 ? 1 : 0 })} ${name}`;
-};

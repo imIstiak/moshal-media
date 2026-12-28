@@ -28,19 +28,21 @@ export const fetchNews = async () => {
           id,
           error: null,
           has_text: stories.some(({ body }) => body),
+          has_photos: stories.some(({ image }) => image),
           // The whole text of an outlet that did not allow it is not even kept.
-          stories: stories.map(({ title, url, summary, body, publishedAt }) => ({
+          stories: stories.map(({ title, url, summary, body, image, publishedAt }) => ({
             portal_id: id,
             title,
             url,
             summary,
             body: full_text ? body : "",
+            image,
             published_at: publishedAt,
             section: isGeneral(section) ? subjectOf(url) : section,
           })),
         };
       } catch (error) {
-        return { id, error: error instanceof Error ? error.message : "Unknown error.", has_text: false, stories: [] };
+        return { id, error: error instanceof Error ? error.message : "Unknown error.", has_text: false, has_photos: false, stories: [] };
       }
     }),
   );
@@ -50,14 +52,16 @@ export const fetchNews = async () => {
 
   const checked_at = new Date().toISOString();
   const failed = results.filter(({ error }) => error);
-  const worked = (has_text: boolean) =>
-    db().from("portals").update({ checked_at, error: null, has_text }).in("id", results.filter((result) => !result.error && result.has_text === has_text).map(({ id }) => id)).throwOnError();
+  // One update for all portals that get the same values.
+  const worked = Map.groupBy(results.filter(({ error }) => !error), ({ has_text, has_photos }) => `${has_text} ${has_photos}`);
   const stories = () => db().from("stories");
   const [{ count: archived }] = await Promise.all([
     stories().update({ status: "archived" }, { count: "exact" }).eq("status", "published").lt("shown_at", daysAgo(ARCHIVE_DAYS)).throwOnError(),
     stories().delete().lt("shown_at", daysAgo(DELETE_DAYS)).throwOnError(),
-    worked(true),
-    worked(false),
+    ...[...worked.values()].map((group) => {
+      const [{ has_text, has_photos }] = group;
+      return db().from("portals").update({ checked_at, error: null, has_text, has_photos }).in("id", group.map(({ id }) => id)).throwOnError();
+    }),
     ...failed.map(({ id, error }) => db().from("portals").update({ checked_at, error }).eq("id", id).throwOnError()),
   ]);
 

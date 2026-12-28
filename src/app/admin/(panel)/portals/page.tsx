@@ -1,63 +1,49 @@
 import type { Metadata } from "next";
 import Form from "next/form";
+import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ActionButton, ActionForm, ActionSwitch } from "@/components/shared/ActionForm";
-import { Badge, Card, field, fieldLabel, Table, time } from "@/components/shared/AdminUi";
+import { Fragment, Suspense } from "react";
+import { ActionButton, ActionForm, ActionSwitch, FormButtons } from "@/components/shared/ActionForm";
+import { Badge, buttonLooks, buttonShape, field, fieldLabel, Table, time } from "@/components/shared/AdminUi";
 import { EditDialog } from "@/components/shared/AdminDialog";
 import { dictionary, locales, type Locale } from "@/data/dictionary";
+import { outletOf, sourceOf } from "@/data/sources";
 import { requireAdmin } from "@/lib/admins";
 import { getCategories } from "@/lib/content";
 import { db, type Portal } from "@/lib/db";
 import { findFeed } from "@/lib/feeds";
 import { can } from "@/lib/permissions";
-import { fetchNow, removePortal, savePortal, switchPortals, switchText } from "./actions";
+import { addPortal, fetchNow, removePortals, saveOutlet, switchPhotos, switchPortals, switchText } from "./actions";
 
 export const metadata: Metadata = { title: "News portals" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
 export const instant = false;
 
 export default async function PortalsPage({ searchParams }: PageProps<"/admin/portals">) {
-  const [{ role }, { address, edit }] = await Promise.all([requireAdmin(), searchParams]);
+  const [{ role }, { add, address, edit }] = await Promise.all([requireAdmin(), searchParams]);
   const [{ data: portals }, categories] = await Promise.all([
     db().from("portals").select().order("locale").order("name").order("section").overrideTypes<Portal[], { merge: false }>().throwOnError(),
     getCategories("en"),
   ]);
 
   const isEditor = can(role, "portals");
-  const nameOf = (section: string) => categories.find(({ slug }) => slug === section)?.name;
+  const nameOf = (section: string) => categories.find(({ slug }) => slug === section)?.name ?? section;
   const isAnyOff = portals.some(({ active }) => !active);
-  const edited = portals.find(({ id }) => String(id) === edit);
+  const outlets = toOutlets(portals);
+  const edited = outlets.find(({ key }) => key === edit);
 
   return (
     <>
-      {isEditor && edited && (
-        <EditDialog key={edited.id} title={`Edit ${edited.name}`} back="/admin/portals">
-          <ActionForm action={savePortal}>
-            <input type="hidden" name="id" value={edited.id} />
-            <label className={`mb-4 ${fieldLabel}`}>
-              Address of the news feed
-              <input type="url" name="feed" required defaultValue={edited.feed} className={field} />
-            </label>
-            <PortalFields portal={edited} categories={categories} />
-            <div className="mt-5 flex items-center gap-4">
-              <ActionButton look="primary">Save changes</ActionButton>
-              <button type="button" data-close className="cursor-pointer text-sm underline underline-offset-4">
-                Cancel
-              </button>
-            </div>
-          </ActionForm>
-        </EditDialog>
-      )}
+      {isEditor && edited && <EditOutlet key={edited.key} outlet={edited} categories={categories} />}
 
-      {isEditor && (
-        <Card title="Add a portal" text="Give the address of the portal or of its news feed. The feed is found and checked first.">
-          <Form action="/admin/portals" className="flex max-w-2xl flex-wrap items-end gap-3">
+      {isEditor && (add !== undefined || address !== undefined) && (
+        <EditDialog title="Add a portal" back="/admin/portals">
+          <Form action="/admin/portals" className="flex flex-wrap items-end gap-3">
             <label className={`grow ${fieldLabel}`}>
               Address
               <input name="address" required defaultValue={address} placeholder="www.example.com" className={field} />
             </label>
-            <ActionButton look="primary" className="py-2!">
+            <ActionButton look={address ? "plain" : "primary"} className="py-2!">
               Find news feed
             </ActionButton>
           </Form>
@@ -66,110 +52,213 @@ export default async function PortalsPage({ searchParams }: PageProps<"/admin/po
               <Found address={address} categories={categories} />
             </Suspense>
           )}
-        </Card>
+        </EditDialog>
       )}
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-2xl text-sm text-muted">
-          {portals.filter(({ active }) => active).length} of {portals.length} portals are on. They are read every 15 minutes. Turning one off stops its new headlines. Deleting it also deletes its headlines. Readers see a
-          summary with a link to the original. Turn on “Whole text” only for an outlet that gave us its permission; its texts then arrive with the next fetch.
-        </p>
-        {isEditor && (
-          <div className="flex flex-wrap items-start gap-2">
-            <ActionForm action={switchPortals}>
-              <input type="hidden" name="active" value={String(isAnyOff)} />
-              <ActionSwitch
-                on={!isAnyOff}
-                question={isAnyOff ? "Turn every portal on? Did you check that the terms of use of every outlet allow showing its headlines with a link?" : "Stop fetching from every portal?"}
-              >
-                All portals
-              </ActionSwitch>
-            </ActionForm>
-            <ActionForm action={fetchNow}>
-              <ActionButton look="primary">Fetch now</ActionButton>
-            </ActionForm>
-          </div>
-        )}
-      </div>
+      {isEditor && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <ActionForm action={switchPortals}>
+            <input type="hidden" name="active" value={String(isAnyOff)} />
+            <ActionSwitch
+              on={!isAnyOff}
+              question={isAnyOff ? "Turn every portal on? Did you check that the terms of use of every outlet allow showing its headlines with a link?" : "Stop fetching from every portal?"}
+            >
+              All portals
+            </ActionSwitch>
+          </ActionForm>
+          <ActionForm action={fetchNow}>
+            <ActionButton className="py-2!">Fetch now</ActionButton>
+          </ActionForm>
+          <Link href="/admin/portals?add" scroll={false} className={`${buttonShape} ${buttonLooks.primary} px-4! py-2!`}>
+            Add a portal
+          </Link>
+        </div>
+      )}
 
-      <Table head={["Portal", "Category", "Last check", "Whole text", ""]}>
-        {portals.map((portal) => (
-          <tr key={portal.id} className="hover:bg-black/2">
-            <td>
-              <span lang={portal.locale} className="font-medium">
-                {portal.name}
-              </span>
-              <span className="block max-w-64 truncate text-xs text-muted" title={portal.feed}>
-                {portal.feed}
-              </span>
-            </td>
-            <td>
-              {nameOf(portal.section)}
-              <span className="block text-muted">{dictionary[portal.locale].language}</span>
-            </td>
-            <td>
-              <span className="mb-1 block whitespace-nowrap">{portal.checked_at ? time(portal.checked_at) : "Never"}</span>
-              <Badge tone={!portal.active ? "off" : portal.error ? "bad" : "good"}>{!portal.active ? "Off" : portal.error ? "Problem" : "On"}</Badge>
-              {portal.error && <span className="mt-1 block max-w-56 text-xs text-red-900">{portal.error}</span>}
-            </td>
-            <td>
-              {!portal.has_text && !portal.full_text ? (
-                <span className="whitespace-nowrap text-muted">Not in its feed</span>
-              ) : isEditor ? (
-                <ActionForm action={switchText}>
-                  <input type="hidden" name="id" value={portal.id} />
-                  <input type="hidden" name="on" value={String(!portal.full_text)} />
-                  <ActionSwitch
-                    on={portal.full_text}
-                    aria-label={`Whole text of ${portal.name}`}
-                    question={portal.full_text ? undefined : `Did ${portal.name} give us permission to show its whole texts? Without it, this breaks its copyright.`}
-                  />
-                </ActionForm>
-              ) : portal.full_text ? (
-                "Allowed"
-              ) : (
-                "Summary only"
-              )}
-            </td>
-            <td>
-              {isEditor && (
-                // "contents" puts the answer of a form under all three controls, not in the width of one.
-                <span className="flex w-50 flex-wrap justify-end gap-2">
-                  <ActionForm action={switchPortals} className="contents">
-                    <input type="hidden" name="id" value={portal.id} />
-                    <input type="hidden" name="active" value={String(!portal.active)} />
-                    <ActionSwitch on={portal.active} aria-label={portal.name} />
-                  </ActionForm>
-                  <Link href={`/admin/portals?edit=${portal.id}`} scroll={false} aria-label={`Edit ${portal.name}`} className="border border-black/20 bg-white px-3 py-1.5 hover:bg-black/5">
-                    Edit
-                  </Link>
-                  <ActionForm action={removePortal} className="contents">
-                    <input type="hidden" name="id" value={portal.id} />
-                    <ActionButton look="danger" aria-label={`Delete ${portal.name}`} question={`Delete ${portal.name} (${nameOf(portal.section)}) and all its headlines? This cannot be undone.`}>
-                      Delete
-                    </ActionButton>
-                  </ActionForm>
-                </span>
-              )}
-            </td>
-          </tr>
-        ))}
+      <Table head={["Portal", "Categories", "Last check", "Whole text", "Photos", ""]}>
+        {outlets.map((outlet) => {
+          const { key, name, locale, feeds } = outlet;
+          const active = feeds.filter((feed) => feed.active);
+          const broken = active.filter(({ error }) => error);
+          const checked = feeds.flatMap(({ checked_at }) => checked_at ?? []).toSorted().at(-1);
+          return (
+            <tr key={key} className="hover:bg-black/2">
+              <td>
+                <div className="flex items-center gap-4">
+                  <Logo name={outlet.name} feeds={outlet.feeds} />
+                  <div>
+                    <span lang={locale} className="font-medium">
+                      {name}
+                    </span>
+                    <span className="block text-muted">{dictionary[locale].language}</span>
+                  </div>
+                </div>
+              </td>
+              <td className="min-w-36">
+                {[...new Set(feeds.map(({ section }) => section))].map((section, i) => (
+                  <Fragment key={section}>
+                    {i > 0 && ", "}
+                    {active.some((feed) => feed.section === section) ? nameOf(section) : <s className="text-black/40">{nameOf(section)}</s>}
+                  </Fragment>
+                ))}
+              </td>
+              <td>
+                <span className="mb-1 block whitespace-nowrap">{checked ? time(checked) : "Never"}</span>
+                <Badge tone={!active.length ? "off" : broken.length ? "bad" : "good"}>{!active.length ? "Off" : broken.length ? "Problem" : "On"}</Badge>
+                {broken.map(({ id, section, error }) => (
+                  <span key={id} className="mt-1 block max-w-56 text-xs text-red-900">
+                    {nameOf(section)}: {error}
+                  </span>
+                ))}
+              </td>
+              <td>
+                <Permit
+                  action={switchText}
+                  outlet={outlet}
+                  what="whole texts"
+                  isAllowed={feeds.some(({ full_text }) => full_text)}
+                  isInFeed={feeds.some(({ has_text }) => has_text)}
+                  isEditor={isEditor}
+                />
+              </td>
+              <td>
+                <Permit
+                  action={switchPhotos}
+                  outlet={outlet}
+                  what="photos"
+                  isAllowed={feeds.some(({ photos }) => photos)}
+                  isInFeed={feeds.some(({ has_photos }) => has_photos)}
+                  isEditor={isEditor}
+                />
+              </td>
+              <td>
+                {isEditor && (
+                  // "contents" puts the answer of a form under all three controls, not in the width of one.
+                  <span className="ml-auto flex w-50 flex-wrap justify-end gap-2">
+                    <ActionForm action={switchPortals} className="contents">
+                      <Ids feeds={outlet.feeds} />
+                      <input type="hidden" name="active" value={String(!active.length)} />
+                      <ActionSwitch on={active.length > 0} aria-label={name} />
+                    </ActionForm>
+                    <Link href={`/admin/portals?edit=${encodeURIComponent(key)}`} scroll={false} aria-label={`Edit ${name}`} className="border border-black/20 bg-white px-3 py-1.5 transition-colors hover:bg-black/5">
+                      Edit
+                    </Link>
+                    <ActionForm action={removePortals} className="contents">
+                      <Ids feeds={outlet.feeds} />
+                      <ActionButton look="danger" aria-label={`Delete ${name}`} question={`Delete ${name} with all its categories and headlines? This cannot be undone.`}>
+                        Delete
+                      </ActionButton>
+                    </ActionForm>
+                  </span>
+                )}
+              </td>
+            </tr>
+          );
+        })}
       </Table>
     </>
   );
 }
 
+type Outlet = { key: string; name: string; locale: Locale; feeds: Portal[] };
+
+/** The feeds of each outlet together, separately for each language. Two sites are one outlet when src/data/sources.ts says so. */
+const toOutlets = (portals: Portal[]): Outlet[] => {
+  const groups = Map.groupBy(portals, ({ feed, locale }) => `${sourceOf(feed)?.name.en ?? outletOf(feed)}-${locale}`);
+  return [...groups].map(([key, feeds]) => {
+    const uses = (name: string) => feeds.filter((feed) => feed.name === name).length;
+    // The name that most of its feeds have: BBC News, although one of them is called BBC Sport.
+    return { key, name: feeds.map(({ name }) => name).toSorted((a, b) => uses(b) - uses(a))[0], locale: feeds[0].locale, feeds };
+  });
+};
+
+/** Tells a form which feeds it is about. */
+const Ids = ({ feeds }: Pick<Outlet, "feeds">) => feeds.map(({ id }) => <input key={id} type="hidden" name="id" value={id} />);
+
+type PermitProps = {
+  action: typeof switchText;
+  outlet: Outlet;
+  /** What the outlet must allow, such as "photos". */
+  what: string;
+  isAllowed: boolean;
+  isInFeed: boolean;
+  isEditor: boolean;
+};
+
+const Permit = ({ action, outlet: { name, feeds }, what, isAllowed, isInFeed, isEditor }: PermitProps) => {
+  if (!isAllowed && !isInFeed) return <span className="whitespace-nowrap text-muted">Not in its feed</span>;
+  if (!isEditor) return isAllowed ? "Shown" : "Not shown";
+  return (
+    <ActionForm action={action}>
+      <Ids feeds={feeds} />
+      <input type="hidden" name="on" value={String(!isAllowed)} />
+      <ActionSwitch
+        on={isAllowed}
+        aria-label={`Show ${what} of ${name}`}
+        question={isAllowed ? undefined : `Did ${name} give us permission to show its ${what}? Without it, this breaks its copyright.`}
+      />
+    </ActionForm>
+  );
+};
+
+/** The logo of an outlet listed in src/data/sources.ts, or else the first letter of its name. */
+const Logo = ({ name, feeds }: Pick<Outlet, "name" | "feeds">) => {
+  const logo = sourceOf(feeds[0].feed)?.logo;
+  if (logo) return <Image {...logo} alt="" unoptimized className="h-9 w-22 shrink-0 object-contain" />;
+  return (
+    <span aria-hidden className="grid h-9 w-22 shrink-0 place-items-center">
+      <span className="grid size-9 place-content-center bg-brand font-display text-lg font-bold">{[...name][0]}</span>
+    </span>
+  );
+};
+
+/** The fields belong to the form at the end by its id, because every switch and every "Delete" is a form of its own. */
+const EditOutlet = ({ outlet: { name, locale, feeds }, categories }: { outlet: Outlet; categories: Categories }) => (
+  <EditDialog title={`Edit ${name}`} back="/admin/portals">
+    <NameFields form="edit-outlet" name={name} locale={locale} />
+    <h3 className="mt-6 text-sm font-medium">Categories and their news feeds</h3>
+    <ul className="mt-1 divide-y divide-black/10 border-y border-black/10">
+      {feeds.map(({ id, feed, section, active }) => {
+        const category = categories.find(({ slug }) => slug === section)?.name;
+        return (
+          <li key={id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 py-2.5 sm:grid-cols-[10rem_1fr_auto_auto]">
+            <SectionSelect form="edit-outlet" name={`section-${id}`} aria-label={`Category of ${feed}`} defaultValue={section} categories={categories} className={`${field} mt-0! max-sm:col-span-3`} />
+            <input form="edit-outlet" type="url" name={`feed-${id}`} aria-label={`Address of the news feed for ${category}`} required defaultValue={feed} className={`${field} mt-0!`} />
+            <ActionForm action={switchPortals} stay>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="active" value={String(!active)} />
+              <ActionSwitch on={active} aria-label={`${category}: ${feed}`} />
+            </ActionForm>
+            <ActionForm action={removePortals} stay>
+              <input type="hidden" name="id" value={id} />
+              <ActionButton look="danger" aria-label={`Delete ${category}: ${feed}`} question={`Delete ${category} of ${name} and its headlines? This cannot be undone.`}>
+                Delete
+              </ActionButton>
+            </ActionForm>
+          </li>
+        );
+      })}
+    </ul>
+    <ActionForm id="edit-outlet" action={saveOutlet}>
+      <input type="hidden" name="was" value={name} />
+      <Ids feeds={feeds} />
+      <FormButtons>Save changes</FormButtons>
+    </ActionForm>
+  </EditDialog>
+);
+
 type Categories = Awaited<ReturnType<typeof getCategories>>;
 
-const PortalFields = ({ portal, categories }: { portal: { name: string; locale: Locale; section: string }; categories: Categories }) => (
-  <div className="grid gap-4 sm:grid-cols-3">
+/** `form` is the id of the form that the fields belong to, when they are outside of it. */
+const NameFields = ({ form, name, locale }: { form?: string; name: string; locale: Locale }) => (
+  <div className="grid gap-4 sm:grid-cols-2">
     <label className={fieldLabel}>
       Name shown to readers
-      <input name="name" required maxLength={80} defaultValue={portal.name} className={field} />
+      <input form={form} name="name" required maxLength={80} defaultValue={name} className={field} />
     </label>
     <label className={fieldLabel}>
       Language
-      <select name="locale" defaultValue={portal.locale} className={field}>
+      <select form={form} name="locale" defaultValue={locale} className={field}>
         {locales.map((locale) => (
           <option key={locale} value={locale}>
             {dictionary[locale].language}
@@ -177,17 +266,17 @@ const PortalFields = ({ portal, categories }: { portal: { name: string; locale: 
         ))}
       </select>
     </label>
-    <label className={fieldLabel}>
-      Category
-      <select name="section" defaultValue={portal.section} className={field}>
-        {categories.map(({ slug, name }) => (
-          <option key={slug} value={slug}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
   </div>
+);
+
+const SectionSelect = ({ categories, ...props }: React.ComponentProps<"select"> & { categories: Categories }) => (
+  <select {...props}>
+    {categories.map(({ slug, name }) => (
+      <option key={slug} value={slug}>
+        {name}
+      </option>
+    ))}
+  </select>
 );
 
 /** The feed found for an address, with sample headlines, ready to be saved. */
@@ -204,7 +293,7 @@ const Found = async ({ address, categories }: { address: string; categories: Cat
   const locale = /[ঀ-৿]/.test(stories[0].title) ? "bn" : "en";
 
   return (
-    <ActionForm action={savePortal} className="mt-6 border-t border-black/10 pt-5 text-sm">
+    <ActionForm action={addPortal} className="mt-6 border-t border-black/10 pt-5 text-sm">
       <p>
         Found {stories.length} recent headlines at <span className="break-all">{feed}</span>
       </p>
@@ -216,12 +305,16 @@ const Found = async ({ address, categories }: { address: string; categories: Cat
         ))}
       </ul>
       <input type="hidden" name="feed" value={feed} />
-      <PortalFields portal={{ name: name.slice(0, 80), locale, section: categories[0].slug }} categories={categories} />
-      <label className="mt-4 mb-5 flex items-start gap-2">
+      <NameFields name={name.slice(0, 80)} locale={locale} />
+      <label className={`mt-4 ${fieldLabel}`}>
+        Category
+        <SectionSelect name="section" categories={categories} className={field} />
+      </label>
+      <label className="mt-4 flex items-start gap-2">
         <input type="checkbox" name="terms" required className="mt-px tick-box" />
         I checked that this outlet&apos;s terms of use allow showing its headlines with a link.
       </label>
-      <ActionButton look="primary">Save portal</ActionButton>
+      <FormButtons>Save portal</FormButtons>
     </ActionForm>
   );
 };

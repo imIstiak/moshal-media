@@ -7,6 +7,8 @@ import { text, type Answer } from "@/lib/form";
 
 export async function setAutoPublish(form: FormData): Promise<Answer> {
   await requireAdmin("settings");
-  await db().from("settings").update({ auto_publish: text(form, "on") === "true" }).eq("id", true).throwOnError();
+  const auto_publish = text(form, "on") === "true";
+  await db().from("settings").update({ auto_publish }).eq("id", true).throwOnError();
   refresh();
+  return { message: `Automatic publishing is ${auto_publish ? "on" : "off"}.` };
 }

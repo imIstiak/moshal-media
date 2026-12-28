@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminHeader } from "@/components/layouts/AdminHeader";
 import { AdminSidebar } from "@/components/layouts/AdminSidebar";
+import { Toaster } from "@/components/shared/Toast";
 import { getAdmin } from "@/lib/admins";
 import { logOut } from "../login/actions";
 
@@ -25,6 +26,7 @@ const Panel = async ({ children }: { children: React.ReactNode }) => {
         <AdminHeader name={admin.name} role={admin.role.name} logOut={logOut} />
         <main className="mx-auto max-w-7xl rise-each space-y-6 p-4 lg:p-8">{children}</main>
       </div>
+      <Toaster />
     </div>
   );
 };

@@ -21,7 +21,7 @@ export async function addUser(form: FormData): Promise<Answer> {
   const admin = await createAdmin({ name, email, password, role_id: role.id, must_change_password: true });
   if ("error" in admin) return admin;
   refresh();
-  return { message: `${name} was added. Temporary password: ${password} — send it to them now, because it is not shown again. They choose their own when they first log in.` };
+  return { message: `${name} was added.`, note: `Temporary password: ${password} — send it to them now, because it is not shown again. They choose their own when they first log in.` };
 }
 
 /** Everything an owner or manager can do to someone else. Nobody can do it to themselves, so an owner always remains. */
@@ -55,12 +55,14 @@ export async function changeUser(form: FormData): Promise<Answer> {
       await setPassword(user.id, password);
       await update({ must_change_password: true, session_version });
       refresh();
-      return { message: `New temporary password for ${user.name}: ${password} — it is not shown again.` };
+      return { message: `${user.name} has a new password.`, note: `Temporary password: ${password} — send it to them now, because it is not shown again.` };
     }
     case "remove": {
       // Our own row goes with the account.
       const { error } = await db().auth.admin.deleteUser(user.id);
       if (error) throw error;
+      refresh();
+      return { message: `${user.name} was removed.` };
     }
   }
   refresh();

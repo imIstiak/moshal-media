@@ -21,7 +21,7 @@ export async function saveRole(form: FormData): Promise<Answer> {
   if (error?.code === "23505") return { error: "There is already a role with this name." };
   if (error) throw error;
   refresh();
-  return { message: old ? "Saved." : `${name} was added. Switch on below what it may change.` };
+  return { message: old ? `${name} was saved.` : `${name} was added. Switch on below what it may change.` };
 }
 
 /** Gives one permission to a role, or takes it away. It works at once for everyone with this role. */
@@ -53,4 +53,5 @@ export async function removeRole(form: FormData): Promise<Answer> {
   if (error?.code === "23503") return { error: "Someone still has this role. Give them another one first." };
   if (error) throw error;
   refresh();
+  return { message: `${role.name} was deleted.` };
 }

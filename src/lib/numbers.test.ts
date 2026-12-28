@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { axisSteps, fileSize } from "./numbers.ts";
+import { axisSteps } from "./numbers.ts";
 
 test("a chart's axis has a few round steps and covers the highest value", () => {
   assert.deepEqual(axisSteps(0), [0, 1]);
@@ -10,11 +10,4 @@ test("a chart's axis has a few round steps and covers the highest value", () => 
     const steps = axisSteps(highest);
     assert.ok(steps.at(-1)! >= highest && steps.length <= 6, `${highest}: ${steps}`);
   }
-});
-
-test("file sizes are short", () => {
-  assert.equal(fileSize(0), "0 KB");
-  assert.equal(fileSize(16_384), "16 KB");
-  assert.equal(fileSize(15_728_640), "15.7 MB");
-  assert.equal(fileSize(2_500_000_000), "2.5 GB");
 });

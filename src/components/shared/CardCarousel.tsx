@@ -1,16 +1,16 @@
 "use client";
 
-import type { Article } from "@/data/articles";
 import { dictionary, type Locale } from "@/data/dictionary";
+import type { Lead } from "@/lib/content";
 import { motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
+import { LeadPhoto } from "./LeadPhoto";
 
 type CardCarouselProps = {
     locale: Locale;
     title: string;
-    articles: Article[];
+    articles: Lead[];
 };
 
 const GAP = 24;
@@ -21,6 +21,7 @@ export const CardCarousel = ({ locale, title, articles }: CardCarouselProps) => 
     const track = useRef<HTMLUListElement>(null);
 
     // A native scroller, so touch swipes and keyboard focus work; the arrows wrap at either end.
+    // Without "overflow-y-hidden", Bangla text that is a pixel too tall makes it scroll up and down as well, and the page gets stuck on it.
     const slide = (direction: 1 | -1) => {
         const list = track.current;
         if (!list?.firstElementChild) return;
@@ -55,33 +56,28 @@ export const CardCarousel = ({ locale, title, articles }: CardCarouselProps) => 
                 <ul
                     ref={track}
                     style={{ gap: GAP }}
-                    className="mt-8 flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto"
+                    className="mt-8 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto"
                 >
-                    {articles.map(({ slug, href, title, excerpt, image, alt }) => (
+                    {articles.map((article) => (
                         <li
-                            key={slug}
+                            key={article.id}
                             className="shrink-0 basis-[85%] snap-start sm:basis-[calc((100%-24px)/2)] lg:basis-[calc((100%-48px)/3)] xl:basis-[calc((100%-72px)/4)]"
                         >
-                            <MotionLink href={href} className="group block -outline-offset-2" initial="rest" whileHover="active" whileFocus="active">
+                            <MotionLink href={article.href} className="group block -outline-offset-2" initial="rest" whileHover="active" whileFocus="active">
                                 <span className="relative block aspect-4/5 overflow-hidden">
                                     <motion.span
                                         className="absolute inset-0"
                                         variants={{ rest: { scale: 1 }, active: { scale: 1.04 } }}
                                         transition={{ type: "spring", stiffness: 75, damping: 30 }}
                                     >
-                                        <Image
-                                            src={image}
-                                            alt={alt}
-                                            fill
-                                            sizes="(min-width: 1280px) 300px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw"
-                                            className="object-cover"
-                                        />
+                                        <LeadPhoto lead={article} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw" />
                                     </motion.span>
                                 </span>
                                 <span className="mt-4 block border-t pt-4 font-display text-xl leading-snug font-bold">
-                                    <span className="highlight">{title}</span>
+                                    <span className="highlight">{article.title}</span>
                                 </span>
-                                <span className="note mt-2 block text-muted">{excerpt}</span>
+                                <span className="note mt-2 line-clamp-4 text-muted empty:hidden">{article.excerpt}</span>
+                                {article.poster && <span className="mt-2 block text-sm text-muted">{article.byline}</span>}
                             </MotionLink>
                         </li>
                     ))}

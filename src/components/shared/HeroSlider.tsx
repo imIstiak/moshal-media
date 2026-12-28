@@ -1,11 +1,11 @@
 "use client";
 
-import type { Article } from "@/data/articles";
 import { dictionary, type Locale } from "@/data/dictionary";
+import type { Lead } from "@/lib/content";
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { LeadPhoto } from "./LeadPhoto";
 
 const SLIDE_MS = 7000;
 const spring = { type: "spring", stiffness: 75, damping: 30 } as const;
@@ -23,7 +23,7 @@ const Icon = ({ name }: { name: keyof typeof icons }) => (
     </svg>
 );
 
-export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Article[] }) => {
+export const HeroSlider = ({ locale, slides }: { locale: Locale; slides: Lead[] }) => {
     const t = dictionary[locale];
     const [index, setIndex] = useState(0);
     const [playing, setPlaying] = useState(true);
@@ -32,7 +32,7 @@ export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Art
 
     const go = (step: number) => {
         progress.set(0);
-        setIndex((index + step + articles.length) % articles.length);
+        setIndex((index + step + slides.length) % slides.length);
     };
 
     // The bar is also the timer, so pausing one pauses the other.
@@ -43,13 +43,15 @@ export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Art
         else progress.set(value);
     });
 
-    const article = articles[index];
+    // An open page gets new stories by itself, and there may be fewer than before.
+    const slide = slides[index] ?? slides[0];
+    const hasPhotos = slides.some(({ photo }) => photo);
     const button = "grid size-11 cursor-pointer place-items-center border transition-colors hover:bg-brand";
 
     // Invisible copies of every slide's text hold the tallest height, so the page does not jump between slides.
-    const reserve = (key: "title" | "excerpt") =>
-        articles.map((other) => (
-            <span key={other.slug} aria-hidden className="invisible [grid-area:1/1]">
+    const reserve = (key: "title" | "excerpt", className = "") =>
+        slides.map((other) => (
+            <span key={other.id} aria-hidden className={`invisible [grid-area:1/1] ${className}`}>
                 {other[key]}
             </span>
         ));
@@ -69,9 +71,9 @@ export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Art
                 className="headline mx-auto grid max-w-[1000px] items-center py-8 text-center text-[32px] lg:py-10 lg:text-[55px]"
             >
                 {reserve("title")}
-                <h2 key={article.slug} className="[grid-area:1/1]">
-                    <Link href={article.href}>
-                        {article.title.split(" ").map((word, i) => (
+                <h2 key={slide.id} className="[grid-area:1/1]">
+                    <Link href={slide.href}>
+                        {slide.title.split(" ").map((word, i) => (
                             <span key={i}>
                                 <motion.span
                                     className="inline-block"
@@ -87,35 +89,28 @@ export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Art
                 </h2>
             </div>
 
-            <div className="relative aspect-3/2 overflow-hidden lg:aspect-video">
+            <div className={`relative overflow-hidden ${hasPhotos ? "aspect-3/2 lg:aspect-video" : "aspect-2/1 lg:aspect-3/1"}`}>
                 {/* Every photo stays mounted so the next one is already loaded when it fades in. */}
-                {articles.map(({ slug, image, alt }, i) => (
+                {slides.map((other, i) => (
                     <motion.div
-                        key={slug}
+                        key={other.id}
                         className="absolute inset-0"
-                        aria-hidden={i !== index}
+                        aria-hidden={other !== slide}
                         initial={{ opacity: i === 0 ? 1 : 0, scale: 1.05 }}
-                        animate={i === index ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.05 }}
+                        animate={other === slide ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.05 }}
                         transition={{
                             opacity: { duration: 0.6 },
-                            scale: i === index ? { type: "spring", bounce: 0, duration: 3.5 } : { delay: 0.6, duration: 0 },
+                            scale: other === slide ? { type: "spring", bounce: 0, duration: 3.5 } : { delay: 0.6, duration: 0 },
                         }}
                     >
-                        <Image
-                            src={image}
-                            alt={alt}
-                            fill
-                            preload={i === 0}
-                            sizes="(min-width: 1280px) 1200px, 100vw"
-                            className="object-cover"
-                        />
+                        <LeadPhoto lead={other} preload={i === 0} sizes="(min-width: 1280px) 1200px, 100vw" />
                     </motion.div>
                 ))}
             </div>
             <div className="flex gap-1 pt-1" aria-hidden>
-                {articles.map(({ slug }, i) => (
-                    <span key={slug} className="h-1.5 flex-1 bg-foreground">
-                        {i === index && <motion.span className="block h-full origin-left bg-brand" style={{ scaleX: progress }} />}
+                {slides.map((other) => (
+                    <span key={other.id} className="h-1.5 flex-1 bg-foreground">
+                        {other === slide && <motion.span className="block h-full origin-left bg-brand" style={{ scaleX: progress }} />}
                     </span>
                 ))}
             </div>
@@ -123,29 +118,27 @@ export const HeroSlider = ({ locale, articles }: { locale: Locale; articles: Art
             <div className="grid border-b md:grid-cols-2">
                 <div className="py-8 max-md:border-b md:border-r md:pr-10">
                     <div className="teaser grid text-xl lg:text-2xl">
-                        {reserve("excerpt")}
+                        {reserve("excerpt", "line-clamp-5!")}
                         <motion.p
-                            key={article.slug}
-                            className="[grid-area:1/1]"
+                            key={slide.id}
+                            className="line-clamp-5 [grid-area:1/1]"
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ ...spring, delay: 0.6 }}
                         >
-                            {article.excerpt}
+                            {slide.excerpt}
                         </motion.p>
                     </div>
-                    <Link href={article.href} className="label mt-8 inline-block">
+                    <Link href={slide.href} className="label mt-8 inline-block">
                         <span className="highlight">{t.readStory} →</span>
                     </Link>
                 </div>
                 <div className="flex flex-col py-8 md:pl-10">
                     <p className="label border-b pb-4 text-muted">
-                        {t.topStories} · {article.sectionName}
+                        {t.topStories} · {slide.sectionName}
                     </p>
-                    <p className="pt-4">{t.author(article.author)}</p>
-                    <p className="text-muted">
-                        {t.date(article.date)} · {t.minutes(article.minutes)}
-                    </p>
+                    <p className="pt-4">{slide.byline}</p>
+                    <p className="text-muted">{[slide.time, slide.minutes].filter(Boolean).join(" · ")}</p>
                     <div className="mt-auto flex gap-2.5 pt-8">
                         <button type="button" aria-label={t.previousStory} onClick={() => go(-1)} className={button}>
                             <Icon name="previous" />

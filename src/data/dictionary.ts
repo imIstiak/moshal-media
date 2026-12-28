@@ -1,5 +1,4 @@
-// Placeholder: replace with the real address before launch.
-export const contactEmail = "hello@example.com";
+export const contactEmail = "mailus@moshaal.com";
 
 export const locales = ["en", "bn"] as const;
 export type Locale = (typeof locales)[number];
@@ -8,11 +7,11 @@ export const hasLocale = (value: string): value is Locale => locales.some((local
 
 const en = {
   language: "English",
-  siteName: "MOŞAL",
-  tagline: "Bangladesh and beyond",
+  siteName: "MOŞAAL",
+  tagline: "The torch of truth",
   description: "Clear, careful reporting from Bangladesh and beyond.",
   home: "Home",
-  homeLabel: "MOŞAL home",
+  homeLabel: "MOŞAAL home",
   sections: {
     world: "World",
     bangladesh: "Bangladesh",
@@ -38,6 +37,7 @@ const en = {
   searchPlaceholder: "Search…",
   resultsFor: (query: string) => `Results for “${query}”`,
   noResults: "No stories match. Try a shorter or different word.",
+  empty: "Nothing here yet.",
   topStories: "Top stories",
   carousel: "carousel",
   readStory: "Read story",
@@ -51,6 +51,8 @@ const en = {
   date: (iso: string) =>
     new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
   author: (name: string) => `Author: ${name}`,
+  /** On a photo: whom it is from. */
+  courtesy: (name: string) => `Courtesy: ${name}`,
   moreIn: (section: string) => `More from ${section}`,
   elsewhere: "Elsewhere in the paper",
   readNext: "Read next",
@@ -72,9 +74,10 @@ const en = {
     title: "Latest headlines",
     text: "Collected automatically from other news outlets. Every story links to the original on their site.",
     source: (name: string) => `Source: ${name}`,
+    sourceAndPhoto: (name: string) => `Source and photo courtesy: ${name}`,
     summaryNote: (name: string) => `This is a summary by ${name}. The whole story is on their site.`,
     fullNote: (name: string) => `Shown with the permission of ${name}.`,
-    titleNote: (name: string) => `${name} shares only the headline with us. The whole story is on their site.`,
+    titleNote: () => "To read the whole story, visit the original site.",
     original: "Read the original story",
     newTab: "opens in a new tab",
     time: (iso: string) =>
@@ -119,13 +122,9 @@ const en = {
     text: "Good stories often start with a letter",
     strip: "Story tips · Corrections · Letters",
     addressTitle: "The newsroom",
-    address: "[Your street address, city and postcode]",
+    address: "Gulshan, Dhaka 1212, Bangladesh",
     hoursTitle: "Opening hours",
-    hours: [
-      { days: "Sunday to Thursday", time: "[00:00 – 00:00]" },
-      { days: "Friday", time: "[closed?]" },
-      { days: "Saturday", time: "[00:00 – 00:00]" },
-    ],
+    hours: [{ days: "Every day", time: "Open" }],
     writeTitle: "Write to us",
     writeText: "Tips, corrections and complaints are all welcome.",
     phone: "[Your phone number]",
@@ -159,7 +158,7 @@ export type SectionSlug = keyof typeof en.sections;
 const bn: typeof en = {
   language: "বাংলা",
   siteName: "মশাল",
-  tagline: "বাংলাদেশ ও বিশ্ব",
+  tagline: "সত্যের মশাল",
   description: "বাংলাদেশ ও বিশ্বের খবর, স্পষ্টভাবে ও যত্ন নিয়ে।",
   home: "প্রচ্ছদ",
   homeLabel: "মশালের প্রচ্ছদ",
@@ -188,6 +187,7 @@ const bn: typeof en = {
   searchPlaceholder: "খুঁজুন…",
   resultsFor: (query) => `“${query}”-এর ফলাফল`,
   noResults: "কোনো খবর মেলেনি। ছোট বা অন্য কোনো শব্দ দিয়ে চেষ্টা করুন।",
+  empty: "এখানে এখনো কিছু নেই।",
   topStories: "শীর্ষ খবর",
   carousel: "স্লাইডশো",
   readStory: "পুরো খবর",
@@ -201,6 +201,7 @@ const bn: typeof en = {
   date: (iso) =>
     new Date(iso).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
   author: (name) => `লেখক: ${name}`,
+  courtesy: (name) => `সৌজন্যে: ${name}`,
   moreIn: (section) => `আরও খবর: ${section}`,
   elsewhere: "কাগজের অন্য পাতায়",
   readNext: "এরপর পড়ুন",
@@ -222,9 +223,10 @@ const bn: typeof en = {
     title: "সর্বশেষ শিরোনাম",
     text: "অন্য সংবাদমাধ্যম থেকে স্বয়ংক্রিয়ভাবে সংগ্রহ করা। প্রতিটি খবরে মূল খবরের লিংক আছে।",
     source: (name) => `সূত্র: ${name}`,
+    sourceAndPhoto: (name) => `খবর ও ছবি সৌজন্যে: ${name}`,
     summaryNote: (name) => `এটি ${name}-এর দেওয়া সারসংক্ষেপ। পুরো খবরটি তাদের সাইটে আছে।`,
     fullNote: (name) => `${name}-এর অনুমতি নিয়ে প্রকাশিত।`,
-    titleNote: (name) => `${name} আমাদের শুধু শিরোনামটি দেয়। পুরো খবরটি তাদের সাইটে আছে।`,
+    titleNote: () => "পুরো খবরটি পড়তে মূল সাইট ভিজিট করুন।",
     original: "মূল খবরটি পড়ুন",
     newTab: "নতুন ট্যাবে খুলবে",
     time: (iso) => {
@@ -272,13 +274,9 @@ const bn: typeof en = {
     text: "ভালো খবরের শুরু অনেক সময় একটি চিঠি থেকেই",
     strip: "খবরের সূত্র · সংশোধনী · চিঠি",
     addressTitle: "বার্তাকক্ষ",
-    address: "[আপনার ঠিকানা, শহর ও পোস্টকোড]",
+    address: "গুলশান, ঢাকা ১২১২, বাংলাদেশ",
     hoursTitle: "খোলা থাকে",
-    hours: [
-      { days: "রোববার থেকে বৃহস্পতিবার", time: "[০০:০০ – ০০:০০]" },
-      { days: "শুক্রবার", time: "[বন্ধ?]" },
-      { days: "শনিবার", time: "[০০:০০ – ০০:০০]" },
-    ],
+    hours: [{ days: "প্রতিদিন", time: "খোলা" }],
     writeTitle: "আমাদের লিখুন",
     writeText: "খবরের সূত্র, সংশোধনী, অভিযোগ, সবই পাঠাতে পারেন।",
     phone: "[আপনার ফোন নম্বর]",

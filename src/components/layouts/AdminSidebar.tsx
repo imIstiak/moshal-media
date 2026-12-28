@@ -45,8 +45,6 @@ const isCurrent = (href: string, path: string) => path === href || (href !== "/a
 
 // Pages below the ones in the menu. The first that fits counts.
 const below: [address: RegExp, name: string][] = [
-    [/^\/admin\/articles\/new$/, "New article"],
-    [/^\/admin\/articles\//, "Edit article"],
     [/^\/admin\/news\/\w+\//, "Preview"],
 ];
 
@@ -76,7 +74,7 @@ export const AdminSidebar = ({ role }: { role: Role }) => {
             <Link href="/admin" className="flex items-center gap-3 px-2 pt-1 pb-5">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a tiny file that needs no resizing */}
                 <img src="/brand/torch.png" alt="" className="h-9 w-auto" />
-                <span className="font-display text-2xl font-bold">MOŞAL</span>
+                <span className="font-display text-2xl font-bold">MOŞAAL</span>
                 <span className="mt-1.5 text-xs text-background/60">Admin</span>
             </Link>
             <nav aria-label="Admin" className="relative isolate space-y-5">

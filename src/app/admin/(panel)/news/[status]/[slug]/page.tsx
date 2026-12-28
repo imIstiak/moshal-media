@@ -45,16 +45,20 @@ export default async function PreviewPage({ params }: PageProps<"/admin/news/[st
               </ActionButton>
             ))}
           {can(role, "home") && story.status === "published" && (
-            <ActionButton name="do" value={`pin:${story.id}`}>
-              Pin to home page
-            </ActionButton>
+            <>
+              <ActionButton name="do" value={`pin-top:${story.id}`}>
+                Pin to top stories
+              </ActionButton>
+              <ActionButton name="do" value={`pin:${story.id}`}>
+                Pin to headlines
+              </ActionButton>
+            </>
           )}
         </ActionForm>
       </div>
       <div className="border border-black/10 bg-white px-4 sm:px-8">
         <StoryView locale={story.portal.locale} story={story} category={<p className="label text-muted">{categories.find(({ slug }) => slug === story.section)?.name}</p>} />
       </div>
-      <p className="text-sm text-muted">This is how it looks to readers. The text comes from the outlet and cannot be edited here.</p>
     </>
   );
 }

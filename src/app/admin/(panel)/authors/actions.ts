@@ -1,7 +1,6 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admins";
 import { toSlug } from "@/lib/article-text";
 import { db } from "@/lib/db";
@@ -23,8 +22,7 @@ export async function saveAuthor(form: FormData): Promise<Answer> {
     await db().from("authors").insert({ ...author, slug: taken ? `${slug}-${randomUUID().slice(0, 4)}` : slug }).throwOnError();
   }
   showChanges("content");
-  if (id) redirect("/admin/authors");
-  return { message: `${name_en} was added.` };
+  return { message: `${name_en} was ${id ? "saved" : "added"}.` };
 }
 
 export async function removeAuthor(form: FormData): Promise<Answer> {
@@ -33,4 +31,5 @@ export async function removeAuthor(form: FormData): Promise<Answer> {
   if (error?.code === "23503") return { error: "This author still has articles. Give those to another author first." };
   if (error) throw error;
   showChanges("content");
+  return { message: "The author was deleted." };
 }

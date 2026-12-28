@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleFeature, ArticleRow } from "@/components/shared/ArticleRow";
+import { Courtesy } from "@/components/shared/Courtesy";
 import { CardCarousel } from "@/components/shared/CardCarousel";
 import { HeroSlider } from "@/components/shared/HeroSlider";
 import { HotTopics } from "@/components/shared/HotTopics";
@@ -9,7 +10,6 @@ import { KeepFresh } from "@/components/shared/KeepFresh";
 import { NewsList } from "@/components/shared/NewsList";
 import { SidebarList } from "@/components/shared/SidebarList";
 import { SourceTapes } from "@/components/shared/SourceTapes";
-import { photo } from "@/data/articles";
 import { dictionary, hasLocale } from "@/data/dictionary";
 import { getHome } from "@/lib/content";
 
@@ -19,7 +19,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   const t = dictionary[locale];
   const { show, hot, headlines } = await getHome(locale);
-  const top = show("top").items;
+  const slides = show("top").items;
   const list = show("list");
   const photos = show("photos");
   const feature = show("feature");
@@ -30,7 +30,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <>
       <KeepFresh />
       <h1 className="sr-only">{t.siteName}</h1>
-      {top.length > 0 && <HeroSlider locale={locale} articles={top} />}
+      {slides.length > 0 && <HeroSlider locale={locale} slides={slides} />}
 
       <div className="wrap">
         <HotTopics locale={locale} topics={hot} />
@@ -39,7 +39,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
       <section className="wrap">
         {show("latest").items.map((article) => (
-          <ArticleRow key={article.slug} locale={locale} article={article} />
+          <ArticleRow key={article.id} article={article} />
         ))}
       </section>
 
@@ -60,12 +60,13 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
             </Link>
             <div className="relative mt-8 aspect-3/2 w-full lg:grow">
               <Image
-                src={photo("1495020689067-958852a7765e")}
+                src="https://images.unsplash.com/photo-1495020689067-958852a7765e?w=1600&q=60&auto=format"
                 alt=""
                 fill
                 sizes="(min-width: 1024px) 560px, 100vw"
                 className="object-cover"
               />
+              <Courtesy>{t.courtesy("Unsplash")}</Courtesy>
             </div>
           </section>
         </div>
@@ -80,11 +81,12 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <>
                 <h3 className="label mt-6 text-muted">{feature.title ?? t.readNext}</h3>
                 <ul className="mt-3 space-y-2">
-                  {more.map(({ slug, href, title }) => (
-                    <li key={slug}>
+                  {more.map(({ id, href, title, byline, poster }) => (
+                    <li key={id}>
                       <Link href={href} className="highlight">
                         {title}
                       </Link>
+                      {poster && <span className="block text-sm text-muted">{byline}</span>}
                     </li>
                   ))}
                 </ul>

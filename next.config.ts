@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
-      // Must match the query string built by `photo()` in src/data/articles.ts.
+      // The two fixed photos, on the home page and the about page.
       new URL("https://images.unsplash.com/**?w=1600&q=60&auto=format"),
       ...(supabase ? [new URL(`${supabase}/storage/v1/object/public/photos/**`)] : []),
     ],
