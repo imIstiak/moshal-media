@@ -27,5 +27,6 @@ run() { supabase db query --agent no --remote="$url" "$@"; }
 found=$(run --read-only -o csv "select count(*) as tables from pg_tables where schemaname = 'public' and tablename in ('admins', 'stories', 'portals', 'home_blocks')") || { echo "Could not connect. Check the connection string and the password."; exit 1; }
 [ "$(tail -1 <<<"$found")" = 4 ] || { echo "This is not the database of this site, so nothing was changed."; exit 1; }
 
-run --file "$file"
+# The check above is the confirmation. The question of the Supabase CLI has "No" selected, and then nothing changes.
+run --yes --file "$file"
 echo "Done: $file"
