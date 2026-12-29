@@ -15,6 +15,8 @@ import { switchAutomatic } from "../topics/actions";
 import { AddUser, EditAccount, EditUser } from "../users/UserForms";
 import { changePassword, setAutoPublish } from "./actions";
 
+
+
 export const metadata: Metadata = { title: "Settings" };
 // Moves inside this page keep the old view until the new one is ready. For moves from other pages there is loading.tsx.
 export const instant = false;
