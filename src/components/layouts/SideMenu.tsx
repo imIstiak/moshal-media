@@ -13,7 +13,7 @@ type SideMenuProps = {
     onClose: () => void;
 };
 
-const item = { closed: { opacity: 0, y: 10 }, open: { opacity: 1, y: 0 } };
+const item = { closed: { opacity: 0, y: -10 }, open: { opacity: 1, y: 0 } };
 
 export const SideMenu = ({ locale, categories, open, onClose }: SideMenuProps) => {
     const t = dictionary[locale];
@@ -32,13 +32,13 @@ export const SideMenu = ({ locale, categories, open, onClose }: SideMenuProps) =
                 id="side-menu"
                 initial="closed"
                 animate="open"
-                variants={{ open: { transition: { delayChildren: stagger(0.03) } } }}
+                variants={{ open: { transition: { delayChildren: stagger(0.03, { startDelay: 0.2 }) } } }}
             >
                 <nav aria-label={t.menu}>
-                    <ul className="py-4">
-                        {categories.map(({ slug, name }) => link(`/category/${slug}`, name, "headline text-2xl"))}
+                    <ul className="grid grid-cols-2 gap-x-6 py-4">
+                        {categories.map(({ slug, name }) => link(`/category/${slug}`, name, "headline text-base sm:text-2xl"))}
                     </ul>
-                    <ul className="border-t pt-4">
+                    <ul className="grid grid-cols-2 gap-x-6 border-t pt-4">
                         {link("", t.home, "label")}
                         {Object.entries(t.pages).map(([slug, name]) => link(`/${slug}`, name, "label"))}
                     </ul>

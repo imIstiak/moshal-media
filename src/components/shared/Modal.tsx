@@ -8,7 +8,7 @@ type ModalProps = {
     open: boolean;
     label: string;
     closeLabel: string;
-    /** Covers the whole screen instead of opening as a panel. */
+    /** Slides down from the top and covers the whole screen, instead of opening as a panel. */
     fullScreen?: boolean;
     onClose: () => void;
     children: React.ReactNode;
@@ -41,10 +41,10 @@ const Dialog = ({ label, closeLabel, fullScreen, onClose, children }: Omit<Modal
             ref={ref}
             aria-label={label}
             className={`m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto text-ink backdrop:bg-transparent ${fullScreen ? "bg-background" : "bg-black/60 px-4 py-20"}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            initial={fullScreen ? { y: "-100%" } : { opacity: 0 }}
+            animate={fullScreen ? { y: 0 } : { opacity: 1 }}
+            exit={fullScreen ? { y: "-100%" } : { opacity: 0 }}
+            transition={fullScreen ? { duration: 0.5, ease: [0.2, 0.7, 0.2, 1] } : { duration: 0.2 }}
             onCancel={(event) => {
                 event.preventDefault();
                 onClose();
@@ -57,9 +57,9 @@ const Dialog = ({ label, closeLabel, fullScreen, onClose, children }: Omit<Modal
         >
             <motion.div
                 className={`relative bg-background paper px-4 py-6 sm:px-8 ${fullScreen ? "min-h-full" : "mx-auto max-w-2xl"}`}
-                initial={{ y: 20 }}
+                initial={{ y: fullScreen ? 0 : 20 }}
                 animate={{ y: 0 }}
-                exit={{ y: 20 }}
+                exit={{ y: fullScreen ? 0 : 20 }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
             >
                 <div className="flex items-center justify-between border-b-3 border-double pb-4">

@@ -28,7 +28,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       <body className="min-h-full flex flex-col has-[dialog:modal]:overflow-hidden">
         <MotionConfig reducedMotion="user">
           <Header locale={locale} categories={categories} teasers={home.show("flame").items} />
-          <main className="flex-1">{children}</main>
+          <main className="relative z-10 flex-1 bg-background paper">{children}</main>
           <Footer locale={locale} categories={categories} />
         </MotionConfig>
       </body>

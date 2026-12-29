@@ -70,7 +70,7 @@ export const CardCarousel = ({ locale, title, articles }: CardCarouselProps) => 
                                         variants={{ rest: { scale: 1 }, active: { scale: 1.04 } }}
                                         transition={{ type: "spring", stiffness: 75, damping: 30 }}
                                     >
-                                        <LeadPhoto lead={article} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw" />
+                                        <LeadPhoto lead={article} sizes="(min-width: 1280px) 360px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 85vw" />
                                     </motion.span>
                                 </span>
                                 <span className="mt-4 block border-t pt-4 font-display text-xl leading-snug font-bold">

@@ -90,7 +90,7 @@ Many feeds contain photos. The site only shows them after you switch on "Photos"
 
 Some feeds contain the whole text. The site only saves and shows it after you switch on "Whole text" for that portal, which you may only do with the outlet's permission. Switching it off erases those texts.
 
-While automatic publishing is off, new headlines wait in Drafts. Published news moves to the archive after 30 days: it leaves every list, but links to it keep working. After 6 months it is deleted.
+While automatic publishing is off, new headlines wait in Drafts. Published news moves to the archive after 30 days: it leaves every other list, and readers find it by category at `/archive`, with the news in their own language first. After 6 months it is deleted. News that you archive by hand goes there too; to take a story off the site, move it to Drafts.
 
 A story goes into the category of its portal. If that is Bangladesh or World, and the story's address names a subject, as in `/entertainment/…`, it goes there instead.
 

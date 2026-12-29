@@ -18,9 +18,11 @@ type TorchMarkProps = {
     className: string;
     /** The site name above the torch. The smoke rises through it, and its letters turn light where the smoke is dark. */
     name?: RefObject<HTMLElement | null>;
+    /** What follows the section of the torch, if the page slides over that section. */
+    end?: RefObject<HTMLElement | null>;
 };
 
-export const TorchMark = ({ className, name }: TorchMarkProps) => {
+export const TorchMark = ({ className, name, end }: TorchMarkProps) => {
     const flame = useRef<HTMLSpanElement>(null);
     const photo = useRef<HTMLImageElement>(null);
     const reducedMotion = useReducedMotion();
@@ -32,7 +34,7 @@ export const TorchMark = ({ className, name }: TorchMarkProps) => {
         let stop: (() => void) | undefined;
         image.decode().then(
             () => {
-                if (!gone) stop = startFlame(holder, image, name?.current);
+                if (!gone) stop = startFlame(holder, image, name?.current, end?.current);
             },
             () => {}, // The photo failed to load, so there is nothing to light.
         );
@@ -40,7 +42,7 @@ export const TorchMark = ({ className, name }: TorchMarkProps) => {
             gone = true;
             stop?.();
         };
-    }, [reducedMotion, name]);
+    }, [reducedMotion, name, end]);
 
     return (
         <span aria-hidden className={`relative block shrink-0 ${className}`}>

@@ -23,12 +23,16 @@ const LanguageLink = ({ to, path = "" }: { to: Locale; path?: string }) => (
 
 const LanguageSwitch = ({ to }: { to: Locale }) => <LanguageLink to={to} path={usePath()} />;
 
+// As many as fit in one row at the narrowest width that has the bar, and one more at each wider step. The menu lists all of them.
+const IN_BAR = 8;
+const WIDER = ["max-[90rem]:hidden", "max-[100rem]:hidden"];
+
 const SectionLinks = ({ categories, path }: { categories: Category[]; path?: string }) => (
     <ul className="flex justify-between">
-        {categories.map(({ slug, name }) => {
+        {categories.slice(0, IN_BAR + WIDER.length).map(({ slug, name }, i) => {
             const href = `/category/${slug}`;
             return (
-                <li key={slug}>
+                <li key={slug} className={WIDER[i - IN_BAR]}>
                     <Link href={href} aria-current={path === href ? "page" : undefined} className="label highlight">
                         {name}
                     </Link>
@@ -39,9 +43,6 @@ const SectionLinks = ({ categories, path }: { categories: Category[]; path?: str
 );
 
 const CurrentSectionLinks = ({ categories }: { categories: Category[] }) => <SectionLinks categories={categories} path={usePath()} />;
-
-// As many as fit in one row at the narrowest width that has the bar. The menu lists all of them.
-const IN_BAR = 9;
 
 const HomeOnly = ({ children }: { children: React.ReactNode }) => (usePath() ? null : children);
 
@@ -65,6 +66,8 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const [query, setQuery] = useState("");
     const name = useRef<HTMLAnchorElement>(null);
+    const section = useRef<HTMLDivElement>(null);
+    const end = useRef<HTMLDivElement>(null);
 
     const [found, setFound] = useState<{ text: string; articles: Lead[] } | null>(null);
     const text = query.trim();
@@ -78,6 +81,12 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
             {poster && <span className="mt-3 block text-sm text-muted">{byline}</span>}
         </Link>
     ));
+
+    useEffect(() => {
+        const observer = new ResizeObserver(([{ target }]) => (target as HTMLElement).style.setProperty("--height", `${target.clientHeight}px`));
+        observer.observe(section.current!);
+        return () => observer.disconnect();
+    }, []);
 
     // Waits for a pause in typing, and drops an answer that a newer search has overtaken.
     useEffect(() => {
@@ -97,33 +106,46 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
     const results = (text && found?.articles) || [];
 
     return (
-        // "contents" lets the section bar stick to the page rather than to the header's own box.
+        // "contents" lets the top and the section bar stick to the page rather than to the header's own box.
         <header className="contents">
-            <div className="wrap pt-6 lg:pt-10">
-                <p className="label flex items-center gap-4 lg:text-lg">
-                    <Bars />
-                    {t.tagline}
-                    <Bars />
-                </p>
-                <Link
-                    ref={name}
-                    href="/"
-                    aria-label={t.homeLabel}
-                    className="headline block tracking-normal py-3 text-center text-[min(18vw,190px)] whitespace-nowrap [&:lang(bn)]:text-[min(24vw,200px)] [&:lang(bn)]:leading-[1.1]"
-                >
-                    {t.siteName}
-                </Link>
-                <Suspense>
-                    <HomeOnly>
-                        <div className="grid items-center justify-items-center gap-8 border-t py-10 md:grid-cols-[1fr_auto_1fr]">
-                            {leftTeaser}
-                            {/* First on phones, so the smoke rises into the name and not over a story. In the middle even without stories. */}
-                            <TorchMark name={name} className="size-32 max-md:order-first md:col-start-2 lg:size-40" />
-                            {rightTeaser}
-                        </div>
-                    </HomeOnly>
-                </Suspense>
+            {/* Stays where it is while the rest of the page, which has a background and a higher z-index, slides over it.
+                If it is taller than the screen, it first scrolls to its end. */}
+            <div
+                ref={section}
+                className="sticky top-[min(0px,calc(100svh-var(--height,0px)))] bg-background paper"
+                // The browser takes a link for visible even when the page covers it.
+                onFocus={({ target }) => {
+                    const covered = target.getBoundingClientRect().bottom - end.current!.getBoundingClientRect().top;
+                    if (covered > 0 && target.matches(":focus-visible")) window.scrollBy(0, -covered);
+                }}
+            >
+                <div className="wrap pt-6 lg:pt-10">
+                    <p className="label flex items-center gap-4 lg:text-lg">
+                        <Bars />
+                        {t.tagline}
+                        <Bars />
+                    </p>
+                    <Link
+                        ref={name}
+                        href="/"
+                        aria-label={t.homeLabel}
+                        className="headline block tracking-normal py-3 text-center text-[min(18vw,190px)] whitespace-nowrap [&:lang(bn)]:text-[min(24vw,200px)] [&:lang(bn)]:leading-[1.1]"
+                    >
+                        {t.siteName}
+                    </Link>
+                    <Suspense>
+                        <HomeOnly>
+                            <div className="grid items-center justify-items-center gap-8 border-t py-10 md:grid-cols-[1fr_auto_1fr]">
+                                {leftTeaser}
+                                {/* First on phones, so the smoke rises into the name and not over a story. In the middle even without stories. */}
+                                <TorchMark name={name} end={end} className="size-32 max-md:order-first md:col-start-2 lg:size-40" />
+                                {rightTeaser}
+                            </div>
+                        </HomeOnly>
+                    </Suspense>
+                </div>
             </div>
+            <div ref={end} />
 
             <div className="sticky top-0 z-40 bg-background paper">
                 <div className="wrap">
@@ -142,8 +164,8 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
 
                         <nav aria-label={t.sectionsLabel} className="flex-1 max-xl:hidden">
                             {/* The address is only known in the browser on some routes; until then, nothing is marked. */}
-                            <Suspense fallback={<SectionLinks categories={categories.slice(0, IN_BAR)} />}>
-                                <CurrentSectionLinks categories={categories.slice(0, IN_BAR)} />
+                            <Suspense fallback={<SectionLinks categories={categories} />}>
+                                <CurrentSectionLinks categories={categories} />
                             </Suspense>
                         </nav>
 
@@ -156,13 +178,17 @@ export const Header = ({ locale, categories, teasers }: HeaderProps) => {
                                 aria-label={t.search}
                                 aria-haspopup="dialog"
                                 onClick={() => setSearchOpen(true)}
-                                className="-mr-2 grid size-10 cursor-pointer place-content-center transition-colors hover:bg-brand"
+                                className="grid size-10 cursor-pointer place-content-center transition-colors hover:bg-brand"
                             >
                                 <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                                     <circle cx="11" cy="11" r="7.5" />
                                     <path d="M16.5 16.5L22 22" />
                                 </svg>
                             </button>
+                            {/* shortcut: the only accounts are those of admins, point this at the page for readers once they can have one. */}
+                            <Link href="/admin/login" prefetch={false} className="label bg-brand px-3 py-1.5 whitespace-nowrap transition-colors hover:bg-foreground hover:text-background sm:px-4">
+                                {t.logIn}
+                            </Link>
                         </div>
                     </div>
                 </div>

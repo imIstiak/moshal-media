@@ -52,7 +52,7 @@ export const Footer = ({ locale, categories }: { locale: Locale; categories: Cat
         ));
 
     return (
-        <footer className="bg-night paper text-background [--muted:#a8a497] [--ring:var(--brand)]">
+        <footer className="relative z-10 bg-night paper text-background [--muted:#a8a497] [--ring:var(--brand)]">
             <div className="wrap *:border-background/40">
                 <div className="border-b py-12 text-center lg:py-14">
                     <Link href="/" aria-label={t.homeLabel} className="mx-auto mb-4 block w-fit">

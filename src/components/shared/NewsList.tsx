@@ -10,7 +10,7 @@ export const Headline = ({ locale, story, className = "text-xl" }: { locale: Loc
 
     return (
         <>
-            <Link href={newsHref(story)} className={`group block font-display leading-snug font-bold ${className}`}>
+            <Link href={newsHref(story)} lang={story.portal.locale} className={`group block font-display leading-snug font-bold ${className}`}>
                 <span className="highlight">{story.title}</span>
             </Link>
             <p className="mt-2 text-sm text-muted">

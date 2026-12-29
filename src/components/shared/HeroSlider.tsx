@@ -103,7 +103,7 @@ export const HeroSlider = ({ locale, slides }: { locale: Locale; slides: Lead[] 
                             scale: other === slide ? { type: "spring", bounce: 0, duration: 3.5 } : { delay: 0.6, duration: 0 },
                         }}
                     >
-                        <LeadPhoto lead={other} preload={i === 0} sizes="(min-width: 1280px) 1200px, 100vw" />
+                        <LeadPhoto lead={other} preload={i === 0} sizes="(min-width: 1520px) 1440px, 100vw" />
                     </motion.div>
                 ))}
             </div>

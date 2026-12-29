@@ -108,9 +108,9 @@ void main() {
 
 /**
  * Draws over the photo inside "holder" and returns a function that stops it. Without WebGL the photo simply stays.
- * "name" is text the smoke may drift across.
+ * "name" is text the smoke may drift across. "end" is what follows a section that stays on the screen while the page slides over it.
  */
-export const startFlame = (holder: HTMLElement, photo: HTMLImageElement, name?: HTMLElement | null) => {
+export const startFlame = (holder: HTMLElement, photo: HTMLImageElement, name?: HTMLElement | null, end?: HTMLElement | null) => {
     // A new canvas each time, because one whose context was released cannot be used again.
     const canvas = document.createElement("canvas");
     canvas.className = "size-full";
@@ -197,13 +197,14 @@ export const startFlame = (holder: HTMLElement, photo: HTMLImageElement, name?: 
         frame = requestAnimationFrame(draw);
     };
 
-    // Only burns while it is on screen, to spare the battery.
+    // Only burns while it is on screen, to spare the battery. The browser does not see that it is covered,
+    // so then it burns until "end" has left at the top. The margin counts an "end" that is still below the screen as seen.
     const observer = new IntersectionObserver((entries) => {
         cancelAnimationFrame(frame);
         if (entries.at(-1)?.isIntersecting) frame = requestAnimationFrame(draw);
-    });
+    }, { rootMargin: end ? "0px 0px 9999px" : "0px" });
     holder.append(canvas);
-    observer.observe(canvas);
+    observer.observe(end ?? canvas);
 
     return () => {
         observer.disconnect();

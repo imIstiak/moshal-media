@@ -10,6 +10,8 @@ export const fieldLabel = "block text-sm font-medium";
 export const buttonShape = "cursor-pointer px-3 py-1.5 text-sm whitespace-nowrap transition active:scale-97";
 export const buttonLooks = {
     primary: "bg-brand font-semibold text-black hover:bg-[#e6b400]",
+    dark: "bg-ink font-medium text-amber-50 hover:bg-brand hover:text-ink",
+    link: "px-0! text-muted underline underline-offset-6 hover:text-ink",
     plain: "border border-amber-300 bg-white hover:bg-amber-100",
     danger: "border border-red-300 bg-white text-red-800 hover:bg-red-50",
     // The clear border makes it as high as the buttons beside it.

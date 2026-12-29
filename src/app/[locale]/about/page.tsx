@@ -27,7 +27,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
           alt=""
           fill
           preload
-          sizes="(min-width: 1280px) 1200px, 100vw"
+          sizes="(min-width: 1520px) 1440px, 100vw"
           className="object-cover"
         />
         <Courtesy>{dictionary[locale].courtesy("Unsplash")}</Courtesy>

@@ -68,7 +68,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                 src="https://images.unsplash.com/photo-1495020689067-958852a7765e?w=1600&q=60&auto=format"
                 alt=""
                 fill
-                sizes="(min-width: 1024px) 560px, 100vw"
+                sizes="(min-width: 1024px) 680px, 100vw"
                 className="object-cover"
               />
               <Courtesy>{t.courtesy("Unsplash")}</Courtesy>

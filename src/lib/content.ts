@@ -348,7 +348,29 @@ const getTopics = async (locale: Locale) => {
     .filter(({ stories }) => stories.length);
 };
 
-/** One fetched story with its text. An archived one has left the lists, but links to it keep working. */
+const ARCHIVE_PAGE = 30;
+
+/** One page of the archived stories, newest first. Those in the reader's language come before the others. */
+export const getArchive = async (locale: Locale, page: number, section?: string) => {
+  "use cache";
+  cacheTag("stories");
+  cacheLife("hours");
+
+  if (!isDatabaseSet()) return { stories: [], hasMore: false };
+  let query = db().from("stories").select(storyColumns).eq("status", "archived");
+  if (section) query = query.eq("section", section);
+  // One more than fits, which tells whether there is a next page.
+  const { data } = await query
+    .order("portal(locale)", { ascending: locale === "bn" })
+    .order("shown_at", { ascending: false })
+    .order("id")
+    .range((page - 1) * ARCHIVE_PAGE, page * ARCHIVE_PAGE)
+    .overrideTypes<Story[], { merge: false }>()
+    .throwOnError();
+  return { stories: data.slice(0, ARCHIVE_PAGE), hasMore: data.length > ARCHIVE_PAGE };
+};
+
+/** One fetched story with its text. An archived one is only listed in the archive, but links to it keep working. */
 export const getStory = async (id: number) => {
   "use cache";
   cacheTag("stories");

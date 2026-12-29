@@ -89,7 +89,9 @@ export const createAdmin = async ({ password, ...person }: NewAdmin): Promise<Pi
   if (error?.status && error.status < 500) return { error: error.message };
   if (error) throw error;
 
-  const saved = await db().from("admins").insert({ id: data.user.id, ...person }).select("id, session_version").single();
+  // Without the empty ones, so that an admin can be added while the live database waits for a new column.
+  const filled = Object.fromEntries(Object.entries(person).filter(([, value]) => value !== ""));
+  const saved = await db().from("admins").insert({ id: data.user.id, ...filled }).select("id, session_version").single();
   if (saved.error) {
     // Without this, the email could not be used again.
     await db().auth.admin.deleteUser(data.user.id);
@@ -100,16 +102,31 @@ export const createAdmin = async ({ password, ...person }: NewAdmin): Promise<Pi
 
 const readDetails = (form: FormData) => ({ name: text(form, "name"), email: text(form, "email"), phone: text(form, "phone"), address: text(form, "address") });
 
+/** Tells an admin why something was not saved. On the live site, Next.js hides the reason of an error that is thrown. */
+const explain = (error: unknown) => {
+  console.error(error);
+  const { code, message } = error as { code?: string; message?: string };
+  if (code === "PGRST204") return { error: "Phone, address and photo cannot be saved yet, because the database needs an update. Run “npm run db:live” once, or leave them empty." };
+  if (code === "23505") return { error: "Someone else already uses this email." };
+  return { error: `Not saved: ${message}` };
+};
+
 /** Adds the person that the form in UserForms.tsx describes. */
 export const addAdmin = async (form: FormData, account: Pick<NewAdmin, "password" | "role_id">) => {
   const [details, upload] = [readDetails(form), await readPhoto(form)];
   if (!details.name || !details.email) return { error: "Fill in the name and email." };
   if (upload && "error" in upload) return upload;
 
-  const photo = upload ? await savePhoto(upload) : "";
-  const admin = await createAdmin({ ...details, photo, ...account, must_change_password: true });
-  if ("error" in admin) await removePhoto(photo);
-  return admin;
+  let photo = "";
+  try {
+    if (upload) photo = await savePhoto(upload);
+    const admin = await createAdmin({ ...details, photo, ...account, must_change_password: true });
+    if ("error" in admin) await removePhoto(photo);
+    return admin;
+  } catch (error) {
+    await removePhoto(photo);
+    return explain(error);
+  }
 };
 
 /** Saves what that form changed about a person. Gives a message when it could not. */
@@ -118,29 +135,31 @@ export const updateAdmin = async (admin: Admin, form: FormData, role_id = admin.
   if (!details.name || !details.email) return { error: "Fill in the name and email." };
   if (upload && "error" in upload) return upload;
 
-  const photo = upload ? await savePhoto(upload) : admin.photo;
-  const save = (values: object) => db().from("admins").update(values).eq("id", admin.id);
-  const undo = async () => {
-    if (upload) await removePhoto(photo);
+  const { name, email, phone = "", address = "", photo = "" } = admin;
+  const before = { name, email, phone, address, photo, role_id: admin.role.id };
+  const after = { ...details, photo, role_id };
+  // Only what changed, so that the rest can be saved while the live database waits for a new column.
+  const save = async (values: typeof before) => {
+    const changed = Object.entries(values).filter(([key]) => after[key as keyof typeof after] !== before[key as keyof typeof before]);
+    if (changed.length) await db().from("admins").update(Object.fromEntries(changed)).eq("id", admin.id).throwOnError();
   };
-  const { error } = await save({ ...details, photo, role_id });
-  if (error) {
-    await undo();
-    if (error.code === "23505") return { error: "Someone else already uses this email." };
-    throw error;
-  }
-  if (details.email !== admin.email) {
-    // Supabase Auth keeps the email for logging in. If it refuses the new one, everything goes back to how it was.
-    const { error } = await db().auth.admin.updateUserById(admin.id, { email: details.email, email_confirm: true });
-    if (error) {
-      const { name, email, phone, address } = admin;
-      await save({ name, email, phone, address, photo: admin.photo, role_id: admin.role.id }).throwOnError();
-      await undo();
-      // For an email that is taken, Supabase answers with a server error that does not say so.
-      return { error: error.status && error.status < 500 ? error.message : "The login service did not accept this email. Another account may already use it." };
+  try {
+    if (upload) after.photo = await savePhoto(upload);
+    await save(after);
+    if (details.email !== email) {
+      // Supabase Auth keeps the email for logging in. If it refuses the new one, everything goes back to how it was.
+      const { error } = await db().auth.admin.updateUserById(admin.id, { email: details.email, email_confirm: true });
+      if (error) {
+        await save(before);
+        // For an email that is taken, Supabase answers with a server error that does not say so.
+        throw error.status && error.status < 500 ? error : new Error("The login service did not accept this email. Another account may already use it.");
+      }
     }
+  } catch (error) {
+    if (upload) await removePhoto(after.photo === photo ? "" : after.photo);
+    return explain(error);
   }
-  if (upload) await removePhoto(admin.photo);
+  if (upload) await removePhoto(photo);
 };
 
 export const setPassword = async (id: string, password: string) => {

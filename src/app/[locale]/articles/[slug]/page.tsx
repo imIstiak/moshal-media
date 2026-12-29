@@ -59,7 +59,7 @@ export default async function ArticlePage({ params }: PageProps<"/[locale]/artic
           <span>{t.minutes(article.minutes)}</span>
         </p>
         <div className="relative mt-8 aspect-3/2 lg:aspect-video">
-          <Image src={article.image} alt={article.alt} fill preload sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover" />
+          <Image src={article.image} alt={article.alt} fill preload sizes="(min-width: 1520px) 1440px, 100vw" className="object-cover" />
           {article.credit && <Courtesy>{t.courtesy(article.credit)}</Courtesy>}
         </div>
         <div className="mx-auto max-w-[1000px] gap-12 py-10 text-lg leading-relaxed md:columns-2 md:[column-rule:1px_solid] lg:py-14 [&:lang(en)>p:first-child]:first-letter:float-left [&:lang(en)>p:first-child]:first-letter:mt-1.5 [&:lang(en)>p:first-child]:first-letter:mr-3 [&:lang(en)>p:first-child]:first-letter:bg-brand [&:lang(en)>p:first-child]:first-letter:px-2 [&:lang(en)>p:first-child]:first-letter:font-display [&:lang(en)>p:first-child]:first-letter:text-[64px] [&:lang(en)>p:first-child]:first-letter:leading-none [&:lang(en)>p:first-child]:first-letter:font-bold">
